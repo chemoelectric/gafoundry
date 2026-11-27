@@ -555,7 +555,9 @@
                        ((prefix)
                         (values strcnt
                                 delim-len delim-iv
-                                0 empty-iv)))))
+                                0 empty-iv))
+                       (else
+                        (raise 'internal-error)))))
                  (let* ((total-count
                          (let loop ((p iv*)
                                     (sum 0))
