@@ -50,15 +50,6 @@
                        `((,i ,j) element1)
                        `((,j ,i) element2))))))))
 
-    (define (make-identity-matrix n)
-      (let ((I (make-array 1 n 1 n)))
-        (do ((i 1 (+ i 1)))
-            ((= i (+ n 1)))
-          (do ((j 1 (+ j 1)))
-              ((= j (+ n 1)))
-            (array-set! I i j (if (= i j) 1 0))))
-        I))
-
     (define (congruence-diagonalization A)
       ;;
       ;; Diagonalize symmetric matrix A whose elements belong to the
@@ -69,108 +60,124 @@
       ;; Given square symmetric matrix A with elements in ℚ, the
       ;; rational numbers.
       ;;
-      ;; Returns two values, D and Pᵗ, both square matrices with the
+      ;; Returns two values, D and P, both square matrices with the
       ;; same dimensions as A and with elements in ℚ. D is diagonal.
       ;; The following is true if exact arithmetic is used:
       ;;
       ;;   D = PᵗAP
       ;;
       (check-input-matrix A)
-      (let-values (((m n) (array-dimension A)))
-        (let* ((I (make-identity-matrix n))
-               ;;
-               ;; Make an augmented matrix M from A and I.
-               ;;
-               (M (make-dual-array A I 1 1))
-               ;;
-               (m*rowk (make-array 1 1 1 (+ n n)))
-               (m*colk (make-array 1 n 1 1))
-               (early-exit? #f))
+      (let*-values (((A) (array-copy A))
+                    ((_m n) (array-dimension A))
+                    ((P) (make-array 1 n 1 n)))
 
-          (define (handle-nonzero-diagonal k)
-            (do ((i (+ k 1) (+ i 1)))
-                ((= i (+ n 1)))
-              (let ((m (/ (array-ref A i k) (array-ref A k k))))
-                (do ((j 1 (+ j 1)))
-                    ((= j (+ n n 1)))
-                  (array-set! m*rowk 1 j (* m (dual-array-ref M k j))))
-                (do ((i 1 (+ i 1)))
-                    ((= i (+ n 1)))
-                  (array-set! m*colk i 1 (* m (array-ref A i k))))
-                (do ((i (+ k 1) (+ i 1)))
-                    ((= i (+ n 1)))
-                  (do ((j 1 (+ j 1)))
-                      ((= j (+ n n 1)))
-                    (dual-array-set!
-                     M i j (- (dual-array-ref M i j)
-                              (array-ref m*rowk 1 j)))))
-                (do ((j (+ k 1) (+ j 1)))
-                    ((= j (+ n 1)))
-                  (do ((i 1 (+ i 1)))
-                      ((= i (+ n 1)))
-                    (array-set!
-                     A i j (- (array-ref A i j)
-                              (array-ref m*colk i 1))))))))
+        (define (swap-rows r1 r2 M)
+          (unless (= r1 r2)
+            (do ((c 1 (+ c 1)))
+                ((= c (+ n 1)))
+              (let ((tmp (array-ref M r1 c)))
+                (array-set! M r1 c (array-ref M r2 c))
+                (array-set! M r2 c tmp)))))
 
-          (define (handle-zero-diagonal k)
-            (let loop ((j (+ k 1)))
-              (cond
-                ((= j (+ n 1))
-                 (let loop1 ((i k))
-                   (if (= i (+ n 1))
-                     ;; The remaining entries are all zero.
-                     (set! early-exit? #t)
-                     (let loop2 ((j (+ i 1)))
-                       (cond
-                         ((= j (+ n 1))
-                          (loop1 (+ i 1)))
-                         ((not (zero? (array-ref A i j)))
-                          (handle-off-diagonal-pivot i j k))
-                         (else
-                          (loop2 (+ j 1))))))))
-                ((not (zero? (array-ref A j j)))
-                 (swap-rows k j)
-                 (swap-cols k j)
-                 (handle-nonzero-diagonal k))
-                (else
-                 (loop (+ j 1))))))
-
-          (define (handle-off-diagonal-pivot i j k)
-            (do ((r 1 (+ r 1)))
-                ((= r (+ n n 1)))
-              (dual-array-set! M i r (+ (dual-array-ref M i r)
-                                        (dual-array-ref M j r))))
+        (define (swap-cols c1 c2 M)
+          (unless (= c1 c2)
             (do ((r 1 (+ r 1)))
                 ((= r (+ n 1)))
-              (array-set! A r i (+ (array-ref A r i)
-                                   (array-ref A r j))))
-            (swap-rows k i)
-            (swap-cols k i)
-            (handle-nonzero-diagonal k))
+              (let ((tmp (array-ref M r c1)))
+                (array-set! M r c1 (array-ref M r c2))
+                (array-set! M r c2 tmp)))))
 
-          (define (swap-rows k i)
+        (define (add-row-mult src dst factor M)
+          (do ((c 1 (+ c 1)))
+              ((= c (+ n 1)))
+            (array-set! M dst c (+ (array-ref M dst c)
+                                   (* factor (array-ref M src c))))))
+
+        (define (add-col-mult src dst factor M)
+          (do ((r 1 (+ r 1)))
+              ((= r (+ n 1)))
+            (array-set! M r dst (+ (array-ref M r dst)
+                                   (* factor (array-ref M r src))))))
+
+        (define (set-identity P)
+          (do ((i 1 (+ i 1)))
+              ((= i (+ n 1)))
             (do ((j 1 (+ j 1)))
                 ((= j (+ n 1)))
-              (let ((tmp (dual-array-ref M k j)))
-                (dual-array-set! M k j (dual-array-ref M i j))
-                (dual-array-set! M i j tmp))))
+              (array-set! P i j (if (= i j) 1 0)))))
 
-          (define (swap-cols k j)
-            (do ((i 1 (+ i 1)))
-                ((= i (+ n 1)))
-              (let ((tmp (array-ref A i k)))
-                (array-set! A i k (array-ref A i j))
-                (array-set! A i j tmp))))
+        (define (symmetric-swap i j A P)
+          (swap-rows i j A)
+          (swap-cols i j A)
+          (swap-cols i j P))
 
-          (do ((k 1 (+ k 1)))
-              ((or early-exit? (= k (+ n 1))))
-            (if (zero? (array-ref A k k))
-              (handle-zero-diagonal k)
-              (handle-nonzero-diagonal k)))
-          ;;
-          ;; Despite the names of the variables, the return values are
-          ;; D and Pᵗ, respectively.
-          ;;
-          (values A I))))
+        (define (find-diag-pivot A k)
+          (let loop ((i k))
+            (cond
+              ((= i (+ n 1))
+               #f)
+              ((zero? (array-ref A i i))
+               (loop (+ i 1)))
+              (else i))))
+
+        (define (eliminate-column k A P)
+          (let ((neg-akk (- (array-ref A k k))))
+            (do ((j (+ k 1) (+ j 1)))
+                ((= j (+ n 1)))
+              (let ((ajk (array-ref A j k)))
+                (unless (zero? ajk)
+                  (let ((factor (/ ajk neg-akk)))
+                    (add-row-mult k j factor A)
+                    (add-col-mult k j factor A)
+                    (add-col-mult k j factor P)))))))
+
+        (define (find-off-diag-pivot A k)
+          (let loopi ((i k))
+            (cond
+              ((= i n)
+               (values #f #f))
+              (else
+               (let loopj ((j (+ i 1)))
+                 (cond
+                   ((= j (+ n 1))
+                    (loopi (+ i 1)))
+                   ((zero? (array-ref A i j))
+                    (loopj (+ j 1)))
+                   (else
+                    (values i j))))))))
+
+        (define (prepare-off-diag-pivot k r-idx c-idx A P)
+          (symmetric-swap k r-idx A P)
+          (symmetric-swap (+ k 1) (if (= k c-idx) r-idx c-idx) A P)
+          (add-row-mult (+ k 1) k 1 A)
+          (add-col-mult (+ k 1) k 1 A)
+          (add-col-mult (+ k 1) k 1 P))
+
+        (define (diagonalize A P)
+          (set-identity P)
+          (let loop ((k 1))
+            (unless (= k (+ n 1))
+              (cond
+                ((find-diag-pivot A k) =>
+                 (lambda (piv)
+                   (symmetric-swap k piv A P)
+                   (eliminate-column k A P)
+                   (loop (+ k 1))))
+                (else
+                 (let-values (((r-idx c-idx)
+                               (find-off-diag-pivot A k)))
+                   (cond
+                     (r-idx
+                      (prepare-off-diag-pivot k r-idx c-idx A P)
+                      (loop k))
+                     (else
+                      (loop (+ n 1))))))))))
+
+        (diagonalize A P)
+        ;;
+        ;; Despite the names of the variables, the return values are
+        ;; D and P, respectively.
+        ;;
+        (values A P)))
 
     ))
