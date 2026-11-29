@@ -31,6 +31,7 @@
           array-offset
           array-ref
           array-set!
+          array-copy
           array-transpose
           array-product
 
@@ -109,6 +110,19 @@
         ;; Column-major order.
         (vector-set! (get-vec a) (+ i (* j (get-m a))) x)))
 
+    (define (array-copy a)
+      (let-values (((i0 j0) (array-offset a))
+                   ((m n) (array-dimension a)))
+        (let* ((i1 (+ i0 m -1))
+               (j1 (+ j0 n -1))
+               (b (make-array i0 i1 j0 j1)))
+          (do ((i i0 (+ i 1)))
+              ((= i (+ i1 1)))
+            (do ((j j0 (+ j 1)))
+                ((= j (+ j1 1)))
+              (array-set! b i j (array-ref a i j))))
+          b)))
+
     (define (array-transpose a)
       ;;
       ;; Return a transpose with the offsets transposed as well.
@@ -125,31 +139,38 @@
               (array-set! b j i (array-ref a i j))))
           b)))
 
-    (define (array-product a b)
-      (let-values (((i0a j0a) (array-offset a))
-                   ((ma na) (array-dimension a))
-                   ((i0b j0b) (array-offset b))
-                   ((mb nb) (array-dimension b)))
-        (unless (and (= j0a i0b) (= na mb))
-          (error "arrays not conformable for multiplication"
-                 `(left ,j0a ,na ,a)
-                 `(right ,i0b ,mb ,b)))
-        (let* ((i1a (+ i0a ma -1))
-               (j1a (+ j0a na -1))
-               (i1b (+ i0b mb -1))
-               (j1b (+ j0b nb -1))
-               (c (make-array i0a i1a j0b j1b)))
-          (do ((i i0a (+ i 1)))
-              ((= i (+ i1a 1)))
-            (do ((j j0b (+ j 1)))
-                ((= j (+ j1b 1)))
-              (let ((sum 0))
-                (do ((k i0b (+ k 1)))
-                    ((= k (+ i1b 1)))
-                  (set! sum (+ sum (* (array-ref a i k)
-                                      (array-ref b k j)))))
-                (array-set! c i j sum))))
-          c)))
+    (define array-product
+      (case-lambda
+        ((a b)
+         (let-values (((i0a j0a) (array-offset a))
+                      ((ma na) (array-dimension a))
+                      ((i0b j0b) (array-offset b))
+                      ((mb nb) (array-dimension b)))
+           (unless (and (= j0a i0b) (= na mb))
+             (error "arrays not conformable for multiplication"
+                    `(left ,j0a ,na ,a)
+                    `(right ,i0b ,mb ,b)))
+           (let* ((i1a (+ i0a ma -1))
+                  (j1a (+ j0a na -1))
+                  (i1b (+ i0b mb -1))
+                  (j1b (+ j0b nb -1))
+                  (c (make-array i0a i1a j0b j1b))
+                  (sum #f))
+             (do ((i i0a (+ i 1)))
+                 ((= i (+ i1a 1)))
+               (do ((j j0b (+ j 1)))
+                   ((= j (+ j1b 1)))
+                 (set! sum 0)
+                 (do ((k i0b (+ k 1)))
+                     ((= k (+ i1b 1)))
+                   (set! sum (+ sum (* (array-ref a i k)
+                                       (array-ref b k j)))))
+                 (array-set! c i j sum)))
+             c)))
+        ((a) a)
+        ((a b . c*)
+         (let ((ab (array-product a b)))
+           (apply array-product (cons ab c*))))))
 
     (define rows->array
       (case-lambda
