@@ -55,6 +55,16 @@
              (source "gafoundry-lib/co-expression.sld"))
   (extension gafoundry-lib.combinators
              (source "gafoundry-lib/combinators.sld"))
+  (extension gafoundry-lib.blade-product
+             (source "gafoundry-lib/blade-product.sld"))
+  (extension gafoundry-lib.congruence-diagonalization
+             (source "gafoundry-lib/congruence-diagonalization.sld")
+             (component-dependencies
+              gafoundry-lib.array))
+  (extension gafoundry-lib.array
+             (source "gafoundry-lib/array.sld")
+             (component-dependencies
+              gafoundry-lib.define-record-factory))
   (extension gafoundry-lib.define-record-factory
              (source "gafoundry-lib/define-record-factory.sld"))
   ))

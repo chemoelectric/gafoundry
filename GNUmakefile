@@ -58,6 +58,9 @@ LIBRARY_SRC = \
 		gafoundry-lib/uc-string.sld \
 		gafoundry-lib/co-expression.sld \
 		gafoundry-lib/combinators.sld \
+		gafoundry-lib/blade-product.sld \
+		gafoundry-lib/congruence-diagonalization.sld \
+		gafoundry-lib/array.sld \
 		gafoundry-lib/define-record-factory.sld
 
 all:: g25spec2gaspec
