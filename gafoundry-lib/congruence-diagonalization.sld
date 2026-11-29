@@ -64,6 +64,17 @@
       ;; Diagonalize symmetric matrix A whose elements belong to the
       ;; rational numbers ℚ. Use congruence transformations.
       ;;
+      ;; ------------------------------------------------------------
+      ;;
+      ;; Given square symmetric matrix A with elements in ℚ, the
+      ;; rational numbers.
+      ;;
+      ;; Returns two values, D and Pᵗ, both square matrices with the
+      ;; same dimensions as A and with elements in ℚ. D is diagonal.
+      ;; The following is true if exact arithmetic is used:
+      ;;
+      ;;   D = PᵗAP
+      ;;
       (check-input-matrix A)
       (let-values (((m n) (array-dimension A)))
         (let* ((I (make-identity-matrix n))
@@ -156,6 +167,10 @@
             (if (zero? (array-ref A k k))
               (handle-zero-diagonal k)
               (handle-nonzero-diagonal k)))
+          ;;
+          ;; Despite the names of the variables, the return values are
+          ;; D and Pᵗ, respectively.
+          ;;
           (values A I))))
 
     ))
