@@ -65,6 +65,8 @@
              (source "gafoundry-lib/array.sld")
              (component-dependencies
               gafoundry-lib.define-record-factory))
+  (extension gafoundry-lib.eager-comprehension
+             (source "gafoundry-lib/eager-comprehension.sld"))
   (extension gafoundry-lib.define-record-factory
              (source "gafoundry-lib/define-record-factory.sld"))
   ))

@@ -61,6 +61,7 @@ LIBRARY_SRC = \
 		gafoundry-lib/blade-product.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
 		gafoundry-lib/array.sld \
+		gafoundry-lib/eager-comprehension.sld \
 		gafoundry-lib/define-record-factory.sld
 
 all:: g25spec2gaspec
@@ -105,6 +106,10 @@ maintainer-clean:: ; -rm -f gafoundry-lib/uc-string.sld
 gafoundry-lib/combinators.sld: gafoundry-lib/combinators-macros.calm1
 all:: gafoundry-lib/combinators.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/combinators.sld
+
+gafoundry-lib/eager-comprehension.sld: gafoundry-lib/ec.scm
+all:: gafoundry-lib/eager-comprehension.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/eager-comprehension.sld
 
 .PHONY: install
 install:: g25spec2gaspec

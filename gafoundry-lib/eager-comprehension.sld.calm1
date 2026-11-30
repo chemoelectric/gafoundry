@@ -1,0 +1,192 @@
+;; Copyright © 2026 Barry Schwartz
+;;
+;; Permission is hereby granted, free of charge, to any person
+;; obtaining a copy of this software and associated documentation
+;; files (the "Software"), to deal in the Software without
+;; restriction, including without limitation the rights to use, copy,
+;; modify, merge, publish, distribute, sublicense, and/or sell copies
+;; of the Software, and to permit persons to whom the Software is
+;; furnished to do so, subject to the following conditions: The above
+;; copyright notice and this permission notice shall be included in
+;; all copies or substantial portions of the Software.
+;;
+;; THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+;; EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+;; MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+;; NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+;; BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+;; ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+;; CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+;; SOFTWARE.
+
+(define-library (gafoundry-lib eager-comprehension)
+
+  ;; Support for SRFI-158 generators.
+  (export :generator)
+
+  ;; Symbols documented in SRFI-42.
+  (export do-ec
+          list-ec
+          append-ec
+          string-ec
+          string-append-ec
+          vector-ec
+          vector-of-length-ec
+          sum-ec
+          product-ec
+          min-ec
+          max-ec
+          any?-ec
+          every?-ec
+          first-ec
+          last-ec
+          fold-ec
+          fold3-ec
+
+          ;; We do not export dispatched generators. They have to be
+          ;; made to work with a Scheme’s module system, and making
+          ;; dispatched generators work with a module system
+          ;; introduces breakage. Dispatched generators are
+          ;; unnecessary, anyway. They are a lot of code to maintain,
+          ;; they impact performance and documentation, and we can use
+          ;; SRFI-158 generators instead.
+          :list
+          :string
+          :vector
+          :integers
+          :range
+          :real-range
+          :char-range
+          :port
+          :do
+          :let
+          :parallel
+          :while
+          :until)
+
+  (import (scheme base)
+          (scheme cxr)
+          (scheme read)
+          (scheme r5rs))
+
+  (begin
+
+    (@ include-raw "gafoundry-lib/ec.scm")
+
+    (define-syntax :generator
+      (syntax-rules (index)
+        ((¶ cc var (index i) arg)
+         (:do cc
+              (let ((gen! arg)))
+              ((var (gen!)) (i 0))
+              (not (eof-object? var))
+              (let ())
+              #t
+              ((gen!) (+ i 1))))
+        ((¶ cc var (index i) arg1 arg2 ...)
+         (:do cc
+              (let ()
+                (define gen* (list arg1 arg2 ...))
+                (define (gen!)
+                  (let loop1 ((v ((car gen*))))
+                    (if (eof-object? v)
+                      (begin
+                        (set! gen* (cdr gen*))
+                        (if (null? gen*)
+                          (eof-object)
+                          (loop1 ((car gen*)))))
+                      v))))
+              ((var (gen!)) (i 0))
+              (not (eof-object? var))
+              (let ())
+              #t
+              ((gen!) (+ i 1))))
+        ((¶ cc var arg)
+         (:do cc
+              (let ((gen! arg)))
+              ((var (gen!)))
+              (not (eof-object? var))
+              (let ())
+              #t
+              ((gen!))))
+        ((¶ cc var arg1 arg2 ...)
+         (:do cc
+              (let ()
+                (define gen* (list arg1 arg2 ...))
+                (define (gen!)
+                  (let loop1 ((v ((car gen*))))
+                    (if (eof-object? v)
+                      (begin
+                        (set! gen* (cdr gen*))
+                        (if (null? gen*)
+                          (eof-object)
+                          (loop1 ((car gen*)))))
+                      v))))
+              ((var (gen!)))
+              (not (eof-object? var))
+              (let ())
+              #t
+              ((gen!))))))
+
+    (define-syntax :hashassoc-gen%%
+      (syntax-rules (index)
+        ((¶ binding cc var (index i) arg)
+         (:do cc
+              (let ((gen! (hashassoc->generator arg))))
+              ((var (gen!)) (i 0))
+              (not (eof-object? var))
+              binding
+              #t
+              ((gen!) (+ i 1))))
+        ((¶ binding cc var (index i) arg1 arg2 ...)
+         (:do cc
+              (let ()
+                (define gen*
+                  (list (hashassoc->generator arg1)
+                        (hashassoc->generator arg2)
+                        ...))
+                (define (gen!)
+                  (let loop1 ((v ((car gen*))))
+                    (if (eof-object? v)
+                      (begin
+                        (set! gen* (cdr gen*))
+                        (if (null? gen*)
+                          (eof-object)
+                          (loop1 ((car gen*)))))
+                      v))))
+              ((var (gen!)) (i 0))
+              (not (eof-object? var))
+              binding
+              #t
+              ((gen!) (+ i 1))))
+        ((¶ binding cc var arg)
+         (:do cc
+              (let ((gen! (hashassoc->generator arg))))
+              ((var (gen!)))
+              (not (eof-object? var))
+              binding
+              #t
+              ((gen!))))
+        ((¶ binding cc var arg1 arg2 ...)
+         (:do cc
+              (let ()
+                (define gen*
+                  (list (hashassoc->generator arg1)
+                        (hashassoc->generator arg2)
+                        ...))
+                (define (gen!)
+                  (let loop1 ((v ((car gen*))))
+                    (if (eof-object? v)
+                      (begin
+                        (set! gen* (cdr gen*))
+                        (if (null? gen*)
+                          (eof-object)
+                          (loop1 ((car gen*)))))
+                      v))))
+              ((var (gen!)))
+              (not (eof-object? var))
+              binding
+              #t
+              ((gen!)))) ))
+
+    ))
