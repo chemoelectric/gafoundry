@@ -34,23 +34,15 @@
           array-copy
           array-transpose
           array-product
-
           rows->array
           array->rows
-
           columns->array
-          array->columns
-
-          dual-array?
-          make-dual-array
-          dual-array-dimension
-          dual-array-offset
-          dual-array-ref
-          dual-array-set!)
+          array->columns)
 
   (import (scheme base)
           (scheme case-lambda)
           (only (srfi 1) proper-list?)
+          (gafoundry-lib eager-comprehension)
           (gafoundry-lib define-record-factory))
 
   (begin
@@ -61,13 +53,6 @@
             ((vector? obj)
              (vector-map ->vectors obj))
             (else obj)))
-
-;;;    (define (->lists obj)
-;;;      (cond ((proper-list? obj)
-;;;             (map ->lists obj))
-;;;            ((vector? obj)
-;;;             (->lists (vector->list obj)))
-;;;            (else obj)))
 
     (define-record-factory <array>
 
@@ -116,10 +101,8 @@
         (let* ((i1 (+ i0 m -1))
                (j1 (+ j0 n -1))
                (b (make-array i0 i1 j0 j1)))
-          (do ((i i0 (+ i 1)))
-              ((= i (+ i1 1)))
-            (do ((j j0 (+ j 1)))
-                ((= j (+ j1 1)))
+          (do-ec (:range i i0 (+ i1 1))
+            (do-ec (:range j j0 (+ j1 1))
               (array-set! b i j (array-ref a i j))))
           b)))
 
@@ -132,10 +115,8 @@
         (let* ((i1 (+ i0 m -1))
                (j1 (+ j0 n -1))
                (b (make-array j0 j1 i0 i1)))
-          (do ((i i0 (+ i 1)))
-              ((= i (+ i1 1)))
-            (do ((j j0 (+ j 1)))
-                ((= j (+ j1 1)))
+          (do-ec (:range i i0 (+ i1 1))
+            (do-ec (:range j j0 (+ j1 1))
               (array-set! b j i (array-ref a i j))))
           b)))
 
@@ -156,16 +137,14 @@
                   (j1b (+ j0b nb -1))
                   (c (make-array i0a i1a j0b j1b))
                   (sum #f))
-             (do ((i i0a (+ i 1)))
-                 ((= i (+ i1a 1)))
-               (do ((j j0b (+ j 1)))
-                   ((= j (+ j1b 1)))
-                 (set! sum 0)
-                 (do ((k i0b (+ k 1)))
-                     ((= k (+ i1b 1)))
-                   (set! sum (+ sum (* (array-ref a i k)
-                                       (array-ref b k j)))))
-                 (array-set! c i j sum)))
+             (do-ec (:range i i0a (+ i1a 1))
+               (do-ec (:range j j0b (+ j1b 1))
+                 (begin
+                   (set! sum 0)
+                   (do-ec (:range k i0b (+ i1b 1))
+                     (set! sum (+ sum (* (array-ref a i k)
+                                         (array-ref b k j)))))
+                   (array-set! c i j sum))))
              c)))
         ((a) a)
         ((a b . c*)
@@ -182,10 +161,8 @@
                 (i1 (+ i0 m -1))
                 (j1 (+ j0 n -1))
                 (a (make-array i0 i1 j0 j1)))
-           (do ((i 0 (+ i 1)))
-               ((= i m))
-             (do ((j 0 (+ j 1)))
-                 ((= j n))
+           (do-ec (:range i 0 m)
+             (do-ec (:range j 0 n)
                (array-set! a (+ i0 i) (+ j0 j)
                            (vector-ref (vector-ref rows i) j))))
            a))))
@@ -200,10 +177,8 @@
                 (i1 (+ i0 m -1))
                 (j1 (+ j0 n -1))
                 (a (make-array i0 i1 j0 j1)))
-           (do ((i 0 (+ i 1)))
-               ((= i m))
-             (do ((j 0 (+ j 1)))
-                 ((= j n))
+           (do-ec (:range i 0 m)
+             (do-ec (:range j 0 n)
                (array-set! a (+ i0 i) (+ j0 j)
                            (vector-ref (vector-ref columns j) i))))
            a))))
@@ -217,22 +192,18 @@
            (case object-type
              ((list)
               (let ((lst '()))
-                (do ((i (+ i0 m -1) (- i 1)))
-                    ((= i (- i0 1)))
+                (do-ec (:range i (+ i0 m -1) (- i0 1) -1)
                   (let ((lst1 '()))
-                    (do ((j (+ j0 n -1) (- j 1)))
-                        ((= j (- j0 1)))
+                    (do-ec (:range j (+ j0 n -1) (- j0 1) -1)
                       (set! lst1 (cons (array-ref a i j) lst1)))
                     (set! lst (cons lst1 lst))))
                 lst))
              ((vector)
               (let ((vec (make-vector m)))
-                (do ((i 0 (+ i 1)))
-                    ((= i m))
+                (do-ec (:range i 0 m)
                   (let ((v (make-vector n)))
                     (vector-set! vec i v)
-                    (do ((j 0 (+ j 1)))
-                        ((= j n))
+                    (do-ec (:range j 0 n)
                       (vector-set!
                        v j (array-ref a (+ i0 i) (+ j0 j))))))
                 vec))
@@ -249,86 +220,23 @@
            (case object-type
              ((list)
               (let ((lst '()))
-                (do ((j (+ j0 n -1) (- j 1)))
-                    ((= j (- j0 1)))
+                (do-ec (:range j (+ j0 n -1) (- j0 1) -1)
                   (let ((lst1 '()))
-                    (do ((i (+ i0 m -1) (- i 1)))
-                        ((= i (- i0 1)))
+                    (do-ec (:range i (+ i0 m -1) (- i0 1) -1)
                       (set! lst1 (cons (array-ref a i j) lst1)))
                     (set! lst (cons lst1 lst))))
                 lst))
              ((vector)
               (let ((vec (make-vector n)))
-                (do ((j 0 (+ j 1)))
-                    ((= j n))
+                (do-ec (:range j 0 n)
                   (let ((v (make-vector m)))
                     (vector-set! vec j v)
-                    (do ((i 0 (+ i 1)))
-                        ((= i m))
+                    (do-ec (:range i 0 m)
                       (vector-set!
                        v i (array-ref a (+ i0 i) (+ j0 j))))))
                 vec))
              (else
               (error "array->columns: argument not recognized"
                      object-type)))))))
-
-    (define-record-factory <dual-array>
-      ;;
-      ;; This is intended particularly for use as augmented matrices.
-      ;;
-
-      (predicate> dual-array?)
-
-      (constructor>
-       make-dual-array
-       (lambda (construct)
-         (lambda (a1 a2 i0 j0)
-           (unless (and (array? a1) (array? a2))
-             (error "expected arrays" a1 a2))
-           (let-values (((m1 n1) (array-dimension a1))
-                        ((m2 n2) (array-dimension a2)))
-             (unless (= m1 m2)
-               (error "expected the arrays to have \
-                       the same number of rows" m1 m2 a1 a2)))
-           (unless (and (exact-integer? i0) (exact-integer? j0))
-             (error "expected exact integers" i0 j0))
-           (construct a1 a2 i0 j0))))
-
-      (getter> 1 get-dual-a1)
-      (getter> 2 get-dual-a2)
-      (getter> 3 get-dual-i0)
-      (getter> 4 get-dual-j0) )
-
-    (define (dual-array-dimension a)
-      (let-values (((m1 n1) (array-dimension (get-dual-a1 a)))
-                   ((m2 n2) (array-dimension (get-dual-a2 a))))
-        (values m1 (+ n1 n2))))
-
-    (define (dual-array-offset a)
-      (values (get-dual-i0 a) (get-dual-j0 a)))
-
-    (define (dual-array-ref a i j)
-      (let ((i (- i (get-dual-i0 a)))
-            (j (- j (get-dual-j0 a)))
-            (a1 (get-dual-a1 a))
-            (a2 (get-dual-a2 a)))
-        (let-values (((m1 n1) (array-dimension a1))
-                     ((i10 j10) (array-offset a1))
-                     ((i20 j20) (array-offset a2)))
-          (if (< j n1)
-            (array-ref a1 (+ i10 i) (+ j10 j))
-            (array-ref a2 (+ i20 i) (+ j20 (- j n1)))))))
-
-    (define (dual-array-set! a i j x)
-      (let ((i (- i (get-dual-i0 a)))
-            (j (- j (get-dual-j0 a)))
-            (a1 (get-dual-a1 a))
-            (a2 (get-dual-a2 a)))
-        (let-values (((m1 n1) (array-dimension a1))
-                     ((i10 j10) (array-offset a1))
-                     ((i20 j20) (array-offset a2)))
-          (if (< j n1)
-            (array-set! a1 (+ i10 i) (+ j10 j) x)
-            (array-set! a2 (+ i20 i) (+ j20 (- j n1)) x)))))
 
     ))
