@@ -20,6 +20,7 @@
               (eval . (put 'test-equal 'scheme-indent-function 1))
               (eval . (put 'find-file-and-use-it-for-input 'scheme-indent-function 1))
               (eval . (put 'call-with-shell-io 'scheme-indent-function 1))
+              (eval . (put 'do-ec 'scheme-indent-function 1))
               (indent-tabs-mode . nil)
               (geiser-scheme-implementation . chicken)
               ))

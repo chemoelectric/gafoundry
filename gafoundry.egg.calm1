@@ -60,6 +60,7 @@
   (extension gafoundry-lib.congruence-diagonalization
              (source "gafoundry-lib/congruence-diagonalization.sld")
              (component-dependencies
+              gafoundry-lib.eager-comprehension
               gafoundry-lib.array))
   (extension gafoundry-lib.array
              (source "gafoundry-lib/array.sld")
