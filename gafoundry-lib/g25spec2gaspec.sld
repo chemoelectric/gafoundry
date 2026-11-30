@@ -556,14 +556,8 @@
                   (range (assq 'range om-elements)))
               (unless domain
                 (error "domain is missing for om" name))
-              (put! `(domain . ,(parse-mv-basis-blades
-                                 (concatenate-string-elements
-                                  (cdr domain)))))
-              (when range
-                (put! `(range . ,(parse-mv-basis-blades
-                                  (concatenate-string-elements
-                                   (cdr range))))))))
-          (cdr lst)))
+              (put-outermorphism-basis-blades! put! domain range))
+            (cdr lst))))
 
       (define (som->gaspec som-attributes som-elements)
         (let* ((lst (list #f))
@@ -579,14 +573,17 @@
                 (range (assq 'range som-elements)))
             (unless domain
               (error "domain is missing for som" name))
-            (put! `(domain . ,(parse-mv-basis-blades
-                               (concatenate-string-elements
-                                (cdr domain)))))
-            (when range
-              (put! `(range . ,(parse-mv-basis-blades
-                                (concatenate-string-elements
-                                 (cdr range)))))))
+            (put-outermorphism-basis-blades! put! domain range))
           (cdr lst)))
+
+      (define (put-outermorphism-basis-blades! put! domain range)
+        (put! `(domain . ,(parse-mv-basis-blades
+                           (concatenate-string-elements
+                            (cdr domain)))))
+        (when range
+          (put! `(range . ,(parse-mv-basis-blades
+                            (concatenate-string-elements
+                             (cdr range)))))))
 
       (sxml->gaspec--entry-point sxml)
 
