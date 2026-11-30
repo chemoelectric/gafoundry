@@ -133,15 +133,18 @@
 
         (define (find-off-diag-pivot A k)
           (let loopi ((i k))
-            (unless (= i n)
-              (let loopj ((j (+ i 1)))
-                (cond
-                  ((= j (+ n 1))
-                   (loopi (+ i 1)))
-                  ((zero? (array-ref A i j))
-                   (loopj (+ j 1)))
-                  (else
-                   (values i j)))))))
+            (cond
+              ((= i n)
+               (values #f #f))
+              (else
+               (let loopj ((j (+ i 1)))
+                 (cond
+                   ((= j (+ n 1))
+                    (loopi (+ i 1)))
+                   ((zero? (array-ref A i j))
+                    (loopj (+ j 1)))
+                   (else
+                    (values i j))))))))
 
         (define (prepare-off-diag-pivot k r-idx c-idx A P)
           (symmetric-swap k r-idx A P)
