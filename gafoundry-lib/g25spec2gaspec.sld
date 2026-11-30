@@ -350,6 +350,8 @@
                                            constant-elements)))
           (`(om (@ . ,om-attributes) . ,om-elements)
            `(om . ,(om->gaspec om-attributes om-elements)))
+          (`(som (@ . ,som-attributes) . ,som-elements)
+           `(som . ,(som->gaspec som-attributes som-elements)))
           (fixme
            fixme)))
 
@@ -538,7 +540,7 @@
         (let* ((lst (list #f))
                (put! (put!-procedure lst))
                (name "<unknown>")
-               (coord-order 'defavult))
+               (coord-order 'default))
           (define put-attribute!
             (match-lambda
               (`(name ,(? string? str))
@@ -561,6 +563,29 @@
                 (put! `(range . ,(parse-mv-basis-blades
                                   (concatenate-string-elements
                                    (cdr range))))))))
+          (cdr lst)))
+
+      (define (som->gaspec som-attributes som-elements)
+        (let* ((lst (list #f))
+               (put! (put!-procedure lst))
+               (name "<unknown>"))
+          (define put-attribute!
+            (match-lambda
+              (`(name ,(? string? str))
+               (set! name str)
+               (put! `(name ,str)))))
+          (for-each put-attribute! som-attributes)
+          (let ((domain (assq 'domain som-elements))
+                (range (assq 'range som-elements)))
+            (unless domain
+              (error "domain is missing for som" name))
+            (put! `(domain . ,(parse-mv-basis-blades
+                               (concatenate-string-elements
+                                (cdr domain)))))
+            (when range
+              (put! `(range . ,(parse-mv-basis-blades
+                                (concatenate-string-elements
+                                 (cdr range)))))))
           (cdr lst)))
 
       (sxml->gaspec--entry-point sxml)
