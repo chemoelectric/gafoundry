@@ -634,7 +634,7 @@
            `(arg-name ,((attr-number "argName") attr) ,str))
           (`(,(? (attr-string "option") attr) ,(? string? str))
            `(option ,((attr-string "option") attr) ,str))
-          (`(floatType ,(? string? str))
+          (`(,(? (attr-string "floatType") attr) ,(? string? str))
            ;;
            ;; FIXME: Multiple floatType attributes in a single tag
            ;;        will trigger a parsing failure of the XML.
@@ -647,7 +647,9 @@
            ;;        One possible remedy is to replace every floatType
            ;;        attribute in the text with a floatTypeXXXX
            ;;        attribute, where the XXXX is unique for each
-           ;;        instance.
+           ;;        instance in a tag. This implementation lets you
+           ;;        preprocess your g25spec to have such unique
+           ;;        floatType entries.
            ;;
            `(float-type ,str))
           (`(metric ,(? string? str))
