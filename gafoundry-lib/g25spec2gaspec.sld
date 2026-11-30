@@ -387,8 +387,9 @@
           (`(function (@ . ,function-attributes) . ,function-elements)
            `(function ,@(map function-attribute->gaspec
                              function-attributes)))
-          (fixme
-           fixme)))
+          (`(verbatim (@ . ,verbatim-attributes) . ,verbatim-elements)
+           `(verbatim . ,(verbatim->gaspec verbatim-attributes
+                                           verbatim-elements)))))
 
       (define (str->dimension str)
         (let ((n (string->number str)))
@@ -651,11 +652,53 @@
            ;;        preprocess your g25spec to have such unique
            ;;        floatType entries.
            ;;
+           ;;        This workaround seems to already exist in Gaigen
+           ;;        2.5 for filename in “verbatim”.
+           ;;
            `(float-type ,str))
           (`(metric ,(? string? str))
            `(metric ,(string-downcase str)))
           (`(comment ,(? string? str))
            `(comment ,str))))
+
+      (define (verbatim->gaspec verbatim-attributes verbatim-elements)
+        (let* ((lst (list #f))
+               (put! (put!-procedure lst))
+               (position #f)
+               (marker #f)
+               (code-filename #f))
+          (define put-attribute!
+            (match-lambda
+              (`(,(? (attr-string "filename") attr) ,(? string? str))
+               ;;
+               ;; All filenameX attributes get converted to (filename
+               ;; ...) forms. It is assumed the reason for filenameX
+               ;; is that XML does not let the same attribute appear
+               ;; more than once.
+               ;;
+               (put! `(filename ,str)))
+              (`(position ,(? string? str))
+               (set! position ((check-symbol "top" "bottom"
+                                             "before" "after")
+                               str))
+               (put! `(position ,position)))
+              (`(marker ,(? string? str))
+               (set! marker str)
+               (put! `(marker ,marker)))
+              (`(codeFilename ,(? string? str))
+               (set! code-filename str)
+               (put! `(code-filename ,code-filename)))))
+          (for-each put-attribute! verbatim-attributes)
+          (cond
+            ((not position)
+             (error "verbatim: position not set" verbatim-attributes))
+            ((and (or (eq? position 'before) (eq? position 'after))
+                  (not marker))
+             (error "verbatim: marker not set" verbatim-attributes)))
+          (unless code-filename
+            (put! `(code ,(concatenate-string-elements
+                           verbatim-elements))))
+          (cdr lst)))
 
       (sxml->gaspec--entry-point sxml)
 
