@@ -82,6 +82,38 @@
             (else
              (error "->uc-string: object type not implemented" obj))))
 
+    (define (attr-number attr)
+      (lambda (s)
+        (and (symbol? s)
+             (let ((match-result
+                    (snobol-match
+                     (p:seq
+                      (p:lit attr)
+                      (p:assign-local
+                       (p:seq
+                        (p:any "123456789")
+                        (p:maybe-many (p:any "0123456789")))
+                       'number))
+                     (symbol->uc-string s))))
+               (cond
+                 ((getvar 'number match-result) => uc-string->number)
+                 (else #f))))))
+
+    (define (attr-string attr)
+      (lambda (s)
+        (and (symbol? s)
+             (let ((match-result
+                    (snobol-match
+                     (p:seq
+                      (p:lit attr)
+                      (p:assign-local
+                       (p:rem)
+                       'option))
+                     (symbol->uc-string s))))
+               (cond
+                 ((getvar 'option match-result) => uc-string->string)
+                 (else #f))))))
+
 ;;;---------------------------------------------------------------------
 
     (define (sxml->gaspec sxml)
@@ -352,6 +384,9 @@
            `(om . ,(om->gaspec om-attributes om-elements)))
           (`(som (@ . ,som-attributes) . ,som-elements)
            `(som . ,(som->gaspec som-attributes som-elements)))
+          (`(function (@ . ,function-attributes) . ,function-elements)
+           `(function ,@(map function-attribute->gaspec
+                             function-attributes)))
           (fixme
            fixme)))
 
@@ -426,7 +461,7 @@
           (define put-attribute!
             (match-lambda
               (`(name ,(? string? str))
-               (put! `(name ,str)))
+               (put! `(name ,(string-downcase str))))
               (`(round ,(? string? str))
                (put! `(round ,(g25bool->boolean str))))))
           (define (put-element! elem)
@@ -584,6 +619,41 @@
           (put! `(range . ,(parse-mv-basis-blades
                             (concatenate-string-elements
                              (cdr range)))))))
+
+      (define function-attribute->gaspec
+        (match-lambda
+          (`(name ,(? string? str))
+           `(name ,str))
+          (`(outputName ,(? string? str))
+           `(output-name ,str))
+          (`(returnType ,(? string? str))
+           `(return-type ,str))
+          (`(,(? (attr-number "arg") attr) ,(? string? str))
+           `(arg-type ,((attr-number "arg") attr) ,str))
+          (`(,(? (attr-number "argName") attr) ,(? string? str))
+           `(arg-name ,((attr-number "argName") attr) ,str))
+          (`(,(? (attr-string "option") attr) ,(? string? str))
+           `(option ,((attr-string "option") attr) ,str))
+          (`(floatType ,(? string? str))
+           ;;
+           ;; FIXME: Multiple floatType attributes in a single tag
+           ;;        will trigger a parsing failure of the XML.
+           ;;        Thus the current implementation cannot handle
+           ;;        a g25spec that has multiple floatType in a
+           ;;        single tag.
+           ;;
+           ;;        Emacs nxml mode will regard such XML as invalid.
+           ;;
+           ;;        One possible remedy is to replace every floatType
+           ;;        attribute in the text with a floatTypeXXXX
+           ;;        attribute, where the XXXX is unique for each
+           ;;        instance.
+           ;;
+           `(float-type ,str))
+          (`(metric ,(? string? str))
+           `(metric ,(string-downcase str)))
+          (`(comment ,(? string? str))
+           `(comment ,str))))
 
       (sxml->gaspec--entry-point sxml)
 
