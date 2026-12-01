@@ -26,33 +26,37 @@
   ;; Computation of canonical blade signs and metric contractions for
   ;; bitmask-encoded blades.
   ;;
+  ;; It is assumed the number of basis vectors is small enough that
+  ;; SRFI-143 (scheme fixnum) can be used instead of SRFI-151 (scheme
+  ;; bitwise).
+  ;;
   ;;--------------------------------------------------------------------
 
   (export blade-product)
 
   (import (scheme base)
-          (srfi 151)) ;; (scheme bitwise)
+          (srfi 143))
 
   (begin
 
     (define (canonical-swap-sign a b)
-      (let loop ((mask (arithmetic-shift a -1))
+      (let loop ((mask (fxarithmetic-shift a -1))
                  (swaps 0))
-        (if (zero? mask)
-          (if (even? swaps) 1 -1)
-          (loop (arithmetic-shift mask -1)
-                (+ swaps (bit-count (bitwise-and mask b)))))))
+        (if (fxzero? mask)
+          (if (fxeven? swaps) 1 -1)
+          (loop (fxarithmetic-shift mask -1)
+                (fx+ swaps (fxbit-count (fxand mask b)))))))
 
     (define (blade-product a b diag-metric)
       (let* ((sign (canonical-swap-sign a b))
-             (shared (bitwise-and a b))
-             (res-blade (bitwise-xor a b))
+             (shared (fxand a b))
+             (res-blade (fxxor a b))
              (n (vector-length diag-metric)))
         (let loop ((i 0)
                    (coeff sign))
           (cond ((or (<= n i) (zero? coeff))
                  (values coeff (if (zero? coeff) 0 res-blade)))
-                ((bit-set? i shared)
+                ((fxbit-set? i shared)
                  (loop (+ i 1) (* coeff (vector-ref diag-metric i))))
                 (else
                  (loop (+ i 1) coeff))))))
