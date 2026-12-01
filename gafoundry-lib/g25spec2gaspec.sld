@@ -43,7 +43,8 @@
           (gafoundry-lib xml-parse)
           (gafoundry-lib uc-string)
           (gafoundry-lib snobol-match)
-          (gafoundry-lib snobol-char-set))
+          (gafoundry-lib snobol-char-set)
+          (gafoundry-lib notation))
 
   (export g25spec2gaspec)
 
@@ -73,14 +74,6 @@
       (and match-result
            (let ((p (assoc key (cdr match-result))))
              (and p (cdr p)))))
-
-    (define (->uc-string obj)
-      (cond ((uc-string? obj) obj)
-            ((string? obj) (string->uc-string obj))
-            ((symbol? obj) (symbol->uc-string obj))
-            ((number? obj) (number->uc-string obj))
-            (else
-             (error "->uc-string: object type not implemented" obj))))
 
     (define (attr-number attr)
       (lambda (s)
@@ -120,183 +113,9 @@
 
       (define dimension #f)
       (define basis-vector-names #f)
-
-      (define (parse-metric-spec str)
-        (let* ((str^ (uc-string-append (->uc-string str)
-                                       (uc-string #\null)))
-               (lst (list #f))
-               (put! (put!-procedure lst)))
-          (let loop ()
-            (cond
-              ((snobol-match
-                (p:seq
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:assign-local
-                  (apply p:alt (map p:lit basis-vector-names))
-                  'left)
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:lit (uc-string #\.))
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:assign-local
-                  (apply p:alt (map p:lit basis-vector-names))
-                  'right)
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:lit (uc-string #\=)))
-                str^) =>
-                (lambda (match-result)
-                  (let ((left-vec (getvar 'left match-result))
-                        (right-vec (getvar 'right match-result)))
-                    (put! (list (uc-string->symbol left-vec)
-                                (uc-string->symbol right-vec))))
-                  (uc-string-resize! str^ (car match-result))
-                  (loop)))))
-          (unless (positive? (length (cdr lst)))
-            (error "no metric entries in spec string" str))
-          (let* ((match-result
-                  (snobol-match
-                   (p:seq
-                    (p:maybe-many (p:span-char-set char-set:whitespace))
-                    (p:assign-local
-                     (p:many (p:notany (uc-string #\null)))
-                     'value))
-                   str^))
-                 (value (uc-string-trim-right
-                         (getvar 'value match-result))))
-            (when (uc-string-any (lambda (ch) (char=? ch #\=)) value)
-              (error "very unlikely metric value"
-                     (uc-string->string value)))
-            (put! (uc-string->string value)))
-          (cdr lst)))
-
-      (define (parse-mv-basis-blades str)
-        (let* ((str^ (uc-string-append (->uc-string str)
-                                       (uc-string #\null)))
-               (lst (list #f))
-               (put! (put!-procedure lst)))
-          (let loop ()
-            (cond
-              ((snobol-match
-                (p:seq
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:assign-local
-                  (p:alt
-                   (p:lit (uc-string #\null))
-                   (p:lit (string->uc-string "scalar"))
-                   (p:seq
-                    (p:maybe-many
-                     (p:seq                      
-                      (apply p:alt (map p:lit basis-vector-names))
-                      (p:maybe-many
-                       (p:span-char-set char-set:whitespace))
-                      (p:lit (uc-string #\^))
-                      (p:maybe-many
-                       (p:span-char-set char-set:whitespace))))
-                    (apply p:alt (map p:lit basis-vector-names))))
-                  'basis-blade))
-                str^) =>
-                (lambda (match-result)
-                  (let ((blade (getvar 'basis-blade match-result)))
-                    (unless (uc-string=? blade (uc-string #\null))
-                      (put! (parse-one-basis-blade blade))
-                      (uc-string-resize! str^ (car match-result))
-                      (loop)))))
-              (else
-               (error "unparseable mv basis blade spec"
-                      (uc-string->string (->uc-string str))))))
-          (cdr lst)))
-
-      (define (parse-smv-basis-blades str)
-        (let* ((str^ (uc-string-append (->uc-string str)
-                                       (uc-string #\null)))
-               (lst (list #f))
-               (put! (put!-procedure lst)))
-          (let loop ()
-            (cond
-              ((snobol-match
-                (p:seq
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:assign-local
-                  (p:alt
-                   (p:lit (uc-string #\null))
-                   (p:lit (string->uc-string "scalar"))
-                   (p:seq
-                    (p:maybe-many
-                     (p:seq                      
-                      (apply p:alt (map p:lit basis-vector-names))
-                      (p:maybe-many
-                       (p:span-char-set char-set:whitespace))
-                      (p:lit (uc-string #\^))
-                      (p:maybe-many
-                       (p:span-char-set char-set:whitespace))))
-                    (apply p:alt (map p:lit basis-vector-names))))
-                  'basis-blade)
-                 (p:maybe
-                  (p:seq
-                   (p:maybe-many
-                    (p:span-char-set char-set:whitespace))
-                   (p:lit (uc-string #\=))
-                   (p:maybe-many
-                    (p:span-char-set char-set:whitespace))
-                   (p:assign-local
-                    (p:many (p:span-char-set char-set:graphic))
-                    'value))))
-                str^) =>
-                (lambda (match-result)
-                  (let ((blade (getvar 'basis-blade match-result))
-                        (value (getvar 'value match-result)))
-                    (unless (uc-string=? blade (uc-string #\null))
-                      (if value
-                        (put! `(,(parse-one-basis-blade blade)
-                                ,(uc-string->string value)))
-                        (put! (parse-one-basis-blade blade)))
-                      (uc-string-resize! str^ (car match-result))
-                      (loop)))))
-              (else
-               (error "unparseable smv basis blade spec"
-                      (uc-string->string (->uc-string str))))))
-          (cdr lst)))
-
-      (define (parse-one-basis-blade str)
-        (let* ((str^ (uc-string-append str (uc-string #\null)))
-               (lst (list #f))
-               (put! (put!-procedure lst))
-               (vec-names (cons (string->uc-string "scalar")
-                                basis-vector-names)))
-          (let loop ()
-            (cond
-              ((snobol-match
-                (p:seq
-                 (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:seq
-                  (p:assign-local
-                   (apply p:alt (map p:lit vec-names))
-                   'vec-name)
-                  (p:maybe-many
-                   (p:span-char-set char-set:whitespace))
-                  (p:lit (uc-string #\^))
-                  (p:maybe-many
-                   (p:span-char-set char-set:whitespace))))
-                str^) =>
-                (lambda (match-result)
-                  (put! (uc-string->symbol
-                         (getvar 'vec-name match-result)))
-                  (uc-string-resize! str^ (car match-result))
-                  (loop)))))
-          (let ((match-result
-                 (snobol-match
-                  (p:seq
-                   (p:assign-local
-                    (apply p:alt (map p:lit vec-names))
-                    'vec-name)
-                   (p:maybe-many
-                    (p:span-char-set char-set:whitespace))
-                   (p:lit (uc-string #\null)))
-                  str^)))
-            (put! (uc-string->symbol
-                   (getvar 'vec-name match-result))))
-          (if (equal? (cdr lst) '(scalar))
-            'scalar
-            (cdr lst))))
+      (define parse-metric-spec #f)
+      (define parse-mv-basis-blades #f)
+      (define parse-smv-basis-blades #f)
 
       (define (check-string . strlst)
         (lambda (str)
@@ -331,8 +150,17 @@
       (define g25spec->gaspec
         (match-lambda
           (`((@ . ,g25spec-attributes) . ,g25spec-elements)
+           ;;
            (set-dimension! g25spec-attributes)
            (set-basis-vector-names! g25spec-elements)
+           ;;
+           (set! parse-metric-spec
+             (parse-metric-specification basis-vector-names))
+           (set! parse-mv-basis-blades
+             (parse-blades-without-values basis-vector-names))
+           (set! parse-smv-basis-blades
+             (parse-blades-with-values basis-vector-names))
+           ;;
            `(,@(map g25spec-attribute->gaspec g25spec-attributes)
              . ,(map g25spec-element->gaspec g25spec-elements)))))
 
