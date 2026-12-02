@@ -42,6 +42,7 @@ procedure matrix_inverse_test is
 
    a : matrix_t (1..4, 1..4);
    b : matrix_t (1..4, 1..4);
+   c : matrix_t (1..4, 1..4);
    singular : boolean;
 
 begin
@@ -55,4 +56,8 @@ begin
    put_line (a'img);
    put_line (singular'img);
    put_line (b'img);
+   invert (b, singular, c);
+   put_line (singular'img);
+   put_line (c'img);
+   put_line ((boolean'image (a = c)));
 end matrix_inverse_test;
