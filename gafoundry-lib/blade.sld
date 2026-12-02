@@ -122,8 +122,7 @@
                             (->uc-string blade)))))))
         ((blade . arg*)
          ;;
-         ;; (blade->bits '(e1 e3) '(basis-vectors (e1 e2 e3))
-         ;;                       '(diagonal-metric #(2 1 1/2)))
+         ;; (blade->bits '(e1 e3) '(basis-vectors (e1 e2 e3)))
          ;;
          (let ((basis-vectors (current-basis-vectors))
                (diag-metric (current-diagonal-metric)))
