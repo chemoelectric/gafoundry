@@ -62,6 +62,7 @@ LIBRARY_SRC = \
 		gafoundry-lib/blade.sld \
 		gafoundry-lib/blade-product.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
+		gafoundry-lib/matrix-inversion.sld \
 		gafoundry-lib/array.sld \
 		gafoundry-lib/eager-comprehension.sld \
 		gafoundry-lib/define-record-factory.sld

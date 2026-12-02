@@ -60,7 +60,7 @@
       ;; ------------------------------------------------------------
       ;;
       ;; Given square symmetric matrix A with elements in ℚ, the
-      ;; rational numbers.
+      ;; rational numbers, represented as exact numbers.
       ;;
       ;; Returns two values, D and P, both square matrices with the
       ;; same dimensions as A and with elements in ℚ. D is diagonal.
