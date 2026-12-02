@@ -23,7 +23,6 @@
 
   (export grade-max
           current-basis-vectors
-          current-diagonal-metric
           blade->bits)
 
   (import (scheme base)
@@ -68,9 +67,6 @@
       (- fx-width 1))
 
     (define current-basis-vectors
-      (make-parameter #f))
-
-    (define current-diagonal-metric
       (make-parameter #f))
 
     (define (vector->bit basis-vector-names)
@@ -124,8 +120,7 @@
          ;;
          ;; (blade->bits '(e1 e3) '(basis-vectors (e1 e2 e3)))
          ;;
-         (let ((basis-vectors (current-basis-vectors))
-               (diag-metric (current-diagonal-metric)))
+         (let ((basis-vectors (current-basis-vectors)))
            (do-ec (:list p arg*)
              (match p
                (('basis-vectors vectors)

@@ -65,7 +65,8 @@
                   (apply p:alt (map p:lit basis-vector-names))
                   'left)
                  (p:maybe-many (p:span-char-set char-set:whitespace))
-                 (p:lit (uc-string #\.))
+                  ;; PERIOD, DOT OPERATOR, or MIDDLE DOT.
+                 (p:any ".\x22C5;\xB7;")
                  (p:maybe-many (p:span-char-set char-set:whitespace))
                  (p:assign-local
                   (apply p:alt (map p:lit basis-vector-names))
@@ -119,7 +120,9 @@
                    'vec-name)
                   (p:maybe-many
                    (p:span-char-set char-set:whitespace))
-                  (p:lit (uc-string #\^))
+                  ;; CIRCUMFLEX ACCENT, LOGICAL AND (wedge operator),
+                  ;; or FULLWIDTH CIRCUMFLEX ACCENT.
+                  (p:any "^\x2227;\xFF3E;")
                   (p:maybe-many
                    (p:span-char-set char-set:whitespace))))
                 str^) =>
