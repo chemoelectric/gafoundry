@@ -23,7 +23,9 @@
 
   (export grade-max
           current-basis-vectors
-          blade->bits)
+          blade->bits
+          bits->blade
+          bits->blade-notation)
 
   (import (scheme base)
           (scheme case-lambda)
@@ -31,6 +33,7 @@
                 every delete-duplicates
                 list-index proper-list?)
           (srfi 143)
+          (srfi 152)
           (gafoundry-lib match)
           (gafoundry-lib eager-comprehension)
           (gafoundry-lib notation)
@@ -40,6 +43,12 @@
   (begin
 
     (@ include "gafoundry-lib/uc-string-macros.calm1")
+
+    (define (put!-procedure lst)
+      (let ((p lst))
+        (lambda (entry)
+          (set-cdr! p (list entry))
+          (set! p (cdr p)))))
 
     (define (grade-max)
       ;; Leave out the sign bit. This leaves plenty of bits. Fixnums
@@ -59,55 +68,68 @@
             (error "basis vector not found" (uc-string->string str)))
           (fxarithmetic-shift-left 1 i))))
 
-    (define blade->bits
-      (case-lambda
-        ((blade)
-         ;;
-         ;; (blade->bits '(e1 e3))
-         ;;
-         ;; Assumes (current-basis-vectors) is set.
-         ;;
-         (let* ((vec-names
-                 (->uc-string-list (current-basis-vectors)))
-                (diag-metric (make-vector (length vec-names) 1)))
-           (unless (<= (length vec-names) (grade-max))
-             (error "vector space dimension too large"
-                    `(,(length vec-names) > ,(grade-max))
-                    vec-names))
+    (define (blade->bits blade)
+      ;;
+      ;; (blade->bits '(e1 e3))
+      ;;
+      ;; Assumes (current-basis-vectors) is set.
+      ;;
+      (let* ((vec-names (->uc-string-list (current-basis-vectors)))
+             (diag-metric (make-vector (length vec-names) 1)))
+        (unless (<= (length vec-names) (grade-max))
+          (error "vector space dimension too large"
+                 `(,(length vec-names) > ,(grade-max))
+                 vec-names))
+        (cond
+          ((eq? blade 'scalar)
+           (values 1 #b0))
+          ((list? blade)
            (cond
-             ((list? blade)
-              (cond
-                ((zero? (length blade))
-                 (values 1 #b0))
-                ((not (every uc-string? blade))
-                 (blade->bits (map ->uc-string blade)))
-                (else
-                 (let* ((wedge (blade-product diag-metric))
-                        (vec->bit (vector->bit vec-names))
-                        (sign 1)
-                        (bits (vec->bit (car blade))))
-                   (do-ec (:list vec (cdr blade))
-                     (let-values (((s b) (wedge bits (vec->bit vec))))
-                       (set! sign (* sign s))
-                       (set! bits b)))
-                   (values sign bits)))))
-             ((vector? blade)
-              (blade->bits (vector->list blade)))
+             ((zero? (length blade))
+              (raise 'internal-error))
+             ((not (every uc-string? blade))
+              (blade->bits (map ->uc-string blade)))
              (else
-              (blade->bits ((parse-blade (current-basis-vectors))
-                            (->uc-string blade)))))))
-        ((blade . arg*)
-         ;;
-         ;; (blade->bits '(e1 e3) '(basis-vectors (e1 e2 e3)))
-         ;;
-         (let ((basis-vectors (current-basis-vectors)))
-           (do-ec (:list p arg*)
-             (match p
-               (('basis-vectors vectors)
-                (set! basis-vectors vectors))
-               (else
-                (error "blade->bits: unrecognized argument" p))))
-           (parameterize ((current-basis-vectors basis-vectors))
-             (blade->bits blade))))))
+              (let* ((wedge (blade-product diag-metric))
+                     (vec->bit (vector->bit vec-names))
+                     (sign 1)
+                     (bits (vec->bit (car blade))))
+                (do-ec (:list vec (cdr blade))
+                  (let-values (((s b) (wedge bits (vec->bit vec))))
+                    (set! sign (* sign s))
+                    (set! bits b)))
+                (values sign bits)))))
+          ((vector? blade)
+           (blade->bits (vector->list blade)))
+          (else
+           (blade->bits ((parse-blade (current-basis-vectors))
+                         (->uc-string blade)))))))
+
+    (define (bits->blade bits)
+      ;;
+      ;; (bits->blade #b01011)
+      ;;
+      ;; Assumes (current-basis-vectors) is set.
+      ;;
+      (let* ((vec-names (->uc-string-list (current-basis-vectors)))
+             (vec-names (list->vector vec-names))
+             (blade (list #f))
+             (put! (put!-procedure blade)))
+        (let loop ((bits bits)
+                   (i 0))
+          (if (zero? bits)
+            (if (null? (cdr blade))
+              'scalar
+              (cdr blade))
+            (begin
+              (when (fxbit-set? 0 bits)
+                (put! (uc-string->symbol (vector-ref vec-names i))))
+              (loop (fxarithmetic-shift-right bits 1) (+ i 1)))))))
+
+    (define (bits->blade-notation bits)
+      (let ((blade (bits->blade bits)))
+        (if (eq? blade 'scalar)
+          "scalar"
+          (string-join (map symbol->string blade) "^"))))
 
     ))
