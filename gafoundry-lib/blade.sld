@@ -106,7 +106,7 @@
           ((list? blade)
            (cond
              ((zero? (length blade))
-              (raise 'internal-error))
+              (values 1 #b0))
              ((not (every uc-string? blade))
               (blade->bits (map ->uc-string blade)))
              (else
