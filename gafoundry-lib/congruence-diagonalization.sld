@@ -41,10 +41,12 @@
           (do-ec (:range j 1 (+ n 1))
             (let ((element1 (array-ref A i j))
                   (element2 (array-ref A j i)))
-              (unless (rational? element1)
-                (error "expected rational elements" element1))
-              (unless (rational? element2)
-                (error "expected rational elements" element2))
+              (unless (and (exact? element1) (rational? element1))
+                (error "expected exact rational elements"
+                       element1))
+              (unless (and (exact? element2) (rational? element2))
+                (error "expected exact rational elements"
+                       element2))
               (unless (= element1 element2)
                 (error "expected a symmetric matrix"
                        `((,i ,j) element1)
