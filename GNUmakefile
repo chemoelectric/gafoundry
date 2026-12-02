@@ -59,6 +59,7 @@ LIBRARY_SRC = \
 		gafoundry-lib/co-expression.sld \
 		gafoundry-lib/combinators.sld \
 		gafoundry-lib/notation.sld \
+		gafoundry-lib/blade.sld \
 		gafoundry-lib/blade-product.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
 		gafoundry-lib/array.sld \
@@ -71,7 +72,9 @@ g25spec2gaspec: \
 		g25spec2gaspec.scm \
 		gafoundry-lib/g25spec2gaspec.sld \
 		$(LIBRARY_SRC)
-	$(CHICKEN_INSTALL) -n
+	$(CHICKEN_INSTALL) -n 2>&1 | \
+	  sed -e '/^Warning: indirect export of syntax binding in module/d' \
+	      -e '/^[[:space:]]*$$/d'
 
 gafoundry-lib/version.sld: GNUmakefile
 all:: gafoundry-lib/version.sld
@@ -103,6 +106,14 @@ gafoundry-lib/uc-string.sld: gafoundry-lib/unicode0.body.scm
 gafoundry-lib/uc-string.sld: gafoundry-lib/unicode4.body.scm
 all:: gafoundry-lib/uc-string.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/uc-string.sld
+
+gafoundry-lib/notation.sld: gafoundry-lib/uc-string-macros.calm1
+all:: gafoundry-lib/notation.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/notation.sld
+
+gafoundry-lib/blade.sld: gafoundry-lib/uc-string-macros.calm1
+all:: gafoundry-lib/blade.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/blade.sld
 
 gafoundry-lib/combinators.sld: gafoundry-lib/combinators-macros.calm1
 all:: gafoundry-lib/combinators.sld

@@ -27,12 +27,35 @@
           parse-blades-with-values)
 
   (import (scheme base)
+          (only (srfi 1) proper-list?)
           (srfi 14)
           (gafoundry-lib uc-string)
           (gafoundry-lib snobol-match)
           (gafoundry-lib snobol-char-set))
 
   (begin
+
+    
+(define (->uc-string obj)
+  (cond
+    ((uc-string? obj) obj)
+    ((string? obj) (string->uc-string obj))
+    ((symbol? obj) (symbol->uc-string obj))
+    ((number? obj) (number->uc-string obj))
+    (else
+     (error "->uc-string: object type not implemented" obj))))
+
+(define (->uc-string-list obj)
+  (map ->uc-string
+       (cond ((proper-list? obj)
+              obj)
+             ((vector? obj)
+              (vector->list obj))
+             (else
+              (error "->uc-string-list: \
+                      object type not implemented" obj)))))
+
+
 
     (define (put!-procedure lst)
       (let ((p lst))
@@ -45,17 +68,11 @@
            (let ((p (assoc key (cdr match-result))))
              (and p (cdr p)))))
 
-    (define (->uc-string obj)
-      (cond ((uc-string? obj) obj)
-            ((string? obj) (string->uc-string obj))
-            ((symbol? obj) (symbol->uc-string obj))
-            ((number? obj) (number->uc-string obj))
-            (else
-             (error "->uc-string: object type not implemented" obj))))
-
     (define (parse-metric-specification basis-vector-names)
       (lambda (str)
-        (let* ((str^ (uc-string-append (->uc-string str)
+        (let* ((basis-vector-names
+                (->uc-string-list basis-vector-names))
+               (str^ (uc-string-append (->uc-string str)
                                        (uc-string #\null)))
                (lst (list #f))
                (put! (put!-procedure lst)))
@@ -103,7 +120,9 @@
 
     (define (parse-blade basis-vector-names)
       (lambda (str)
-        (let* ((str^ (uc-string-append (->uc-string str)
+        (let* ((basis-vector-names
+                (->uc-string-list basis-vector-names))
+               (str^ (uc-string-append (->uc-string str)
                                        (uc-string #\null)))
                (lst (list #f))
                (put! (put!-procedure lst))
@@ -147,7 +166,9 @@
 
     (define (parse-blades-without-values basis-vector-names)
       (lambda (str)
-        (let* ((str^ (uc-string-append (->uc-string str)
+        (let* ((basis-vector-names
+                (->uc-string-list basis-vector-names))
+               (str^ (uc-string-append (->uc-string str)
                                        (uc-string #\null)))
                (lst (list #f))
                (put! (put!-procedure lst)))
@@ -185,7 +206,9 @@
 
     (define (parse-blades-with-values basis-vector-names)
       (lambda (str)
-        (let* ((str^ (uc-string-append (->uc-string str)
+        (let* ((basis-vector-names
+                (->uc-string-list basis-vector-names))
+               (str^ (uc-string-append (->uc-string str)
                                        (uc-string #\null)))
                (lst (list #f))
                (put! (put!-procedure lst)))

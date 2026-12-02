@@ -63,8 +63,19 @@
               gafoundry-lib.uc-string
               gafoundry-lib.snobol-match
               gafoundry-lib.snobol-char-set))
+  (extension gafoundry-lib.blade
+             (source "gafoundry-lib/blade.sld")
+             (component-dependencies
+              gafoundry-lib.match
+              gafoundry-lib.eager-comprehension
+              gafoundry-lib.blade-product
+              gafoundry-lib.notation
+              gafoundry-lib.uc-string))
   (extension gafoundry-lib.blade-product
-             (source "gafoundry-lib/blade-product.sld"))
+             (source "gafoundry-lib/blade-product.sld")
+             (component-dependencies
+              gafoundry-lib.eager-comprehension
+              gafoundry-lib.array))
   (extension gafoundry-lib.congruence-diagonalization
              (source "gafoundry-lib/congruence-diagonalization.sld")
              (component-dependencies
