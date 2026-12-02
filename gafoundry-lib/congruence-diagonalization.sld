@@ -24,6 +24,7 @@
   (export congruence-diagonalization)
 
   (import (scheme base)
+          (only (srfi 1) list-index)
           (gafoundry-lib eager-comprehension)
           (gafoundry-lib array))
 
@@ -105,13 +106,15 @@
           (swap-cols i j P))
 
         (define (find-diag-pivot A k)
-          (let loop ((i k))
-            (cond
-              ((= i (+ n 1))
-               #f)
-              ((zero? (array-ref A i i))
-               (loop (+ i 1)))
-              (else i))))
+          ;;
+          ;; Finds the pivot of largest magnitude, to try to keep the
+          ;; numbers small.
+          ;;
+          (let* ((lst (list-ec (:range i k (+ n 1))
+                        (abs (array-ref A i i))))
+                 (pivot-abs (max-ec (:list x lst) x)))
+            (and (not (zero? pivot-abs))
+                 (+ k (list-index (lambda (x) (= x pivot-abs)) lst)))))
 
         (define (eliminate-column k A P)
           (let ((neg-akk (- (array-ref A k k))))
@@ -123,20 +126,40 @@
                     (add-col-mult k j factor A)
                     (add-col-mult k j factor P)))))))
 
-        (define (find-off-diag-pivot A k)
-          (let loopi ((i k))
+        (define (find-off-diag-pivot-maxabs A k)
+          (let loopi ((i k)
+                      (maxabs 0))
             (cond
               ((= i n)
-               (values #f #f))
+               maxabs)
               (else
-               (let loopj ((j (+ i 1)))
-                 (cond
-                   ((= j (+ n 1))
-                    (loopi (+ i 1)))
-                   ((zero? (array-ref A i j))
-                    (loopj (+ j 1)))
-                   (else
-                    (values i j))))))))
+               (let loopj ((j (+ i 1))
+                           (maxabs maxabs))
+                 (if (= j (+ n 1))
+                   (loopi (+ i 1) maxabs)
+                   (loopj (+ j 1)
+                          (max maxabs
+                               (abs (array-ref A i j))))))))))
+
+        (define (find-off-diag-pivot A k)
+          ;;
+          ;; Finds the pivot of largest magnitude, to try to keep the
+          ;; numbers small.
+          ;;
+          (let ((maxabs (find-off-diag-pivot-maxabs A k)))
+            (if (zero? maxabs)
+              (values #f #f) ;; There is no pivot. We are done.
+              (let loopi ((i k))
+                (when (= i n)
+                  (raise 'internal-error))
+                (let loopj ((j (+ i 1)))
+                  (cond
+                    ((= j (+ n 1))
+                     (loopi (+ i 1)))
+                    ((= (abs (array-ref A i j)) maxabs)
+                     (values i j))
+                    (else
+                     (loopj (+ j 1)))))))))
 
         (define (prepare-off-diag-pivot k r-idx c-idx A P)
           (symmetric-swap k r-idx A P)
