@@ -23,6 +23,8 @@
 
   (export grade-max
           current-basis-vectors
+          blade->sign+bits
+          blade->sign
           blade->bits
           bits->blade
           bits->blade-notation)
@@ -88,9 +90,17 @@
             (error "basis vector not found" (uc-string->string str)))
           (fxarithmetic-shift-left 1 i))))
 
+    (define (blade->sign blade)
+      (call-with-values (lambda () (blade->sign+bits blade))
+        (lambda (sign _) sign)))
+
     (define (blade->bits blade)
+      (call-with-values (lambda () (blade->sign+bits blade))
+        (lambda (_ bits) bits)))
+
+    (define (blade->sign+bits blade)
       ;;
-      ;; (blade->bits '(e1 e3))
+      ;; (blade->sign+bits '(e1 e3))
       ;;
       ;; Assumes (current-basis-vectors) is set.
       ;;
@@ -108,8 +118,12 @@
              ((zero? (length blade))
               (values 1 #b0))
              ((not (every uc-string? blade))
-              (blade->bits (map ->uc-string blade)))
+              (blade->sign+bits (map ->uc-string blade)))
              (else
+              (unless (= (length blade)
+                         (length (delete-duplicates blade uc-string=?)))
+                (error "duplicate vector in basis blade"
+                       (map uc-string->string blade)))
               (let* ((wedge (blade-product diag-metric))
                      (vec->bit (vector->bit vec-names))
                      (sign 1)
@@ -120,10 +134,17 @@
                     (set! bits b)))
                 (values sign bits)))))
           ((vector? blade)
-           (blade->bits (vector->list blade)))
+           (blade->sign+bits (vector->list blade)))
+          ((fixnum? blade)
+           (blade->sign+bits (bits->blade blade)))
+          ((or (symbol? blade)
+               (string? blade)
+               (uc-string? blade))
+           (blade->sign+bits
+            ((parse-blade (current-basis-vectors))
+             (->uc-string blade))))
           (else
-           (blade->bits ((parse-blade (current-basis-vectors))
-                         (->uc-string blade)))))))
+           (error "blade->sign+bits: cannot handle this type" blade)))))
 
     (define (bits->blade bits)
       ;;
