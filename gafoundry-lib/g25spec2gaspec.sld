@@ -420,8 +420,8 @@
                   (range (assq 'range om-elements)))
               (unless domain
                 (error "domain is missing for om" name))
-              (put-outermorphism-basis-blades! put! domain range))
-            (cdr lst))))
+              (put-outermorphism-basis-blades! put! domain range)))
+          (cdr lst)))
 
       (define (som->gaspec som-attributes som-elements)
         (let* ((lst (list #f))
