@@ -352,7 +352,7 @@
       ;;     ((cps proc) k . arg*) --> (k (proc . arg*))
       ;;
       (lambda (k . arg*)
-        (k (apply proc arg*))))
+        (call-with-values (lambda () (apply proc arg*)) k)))
 
     (define uncps
       ;;
@@ -390,10 +390,12 @@
       ;;
       ;;    ((cps~>* k val1 val2 ...) proc1 proc2 ...)
       ;;
+      ;;      where proc1, proc2, etc., are cps procedures.
+      ;;
       (let ((local~>* (apply thrush* val*)))
         (lambda proc*
           (let ((f* (map uncps proc*)))
-            (k (apply local~>* f*))))))
+            (call-with-values (lambda () (apply local~>* f*)) k)))))
 
 ;;;-------------------------------------------------------------------
 
