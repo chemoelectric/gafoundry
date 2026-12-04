@@ -35,6 +35,10 @@ CALM1_FLAGS = \
 
 CHICKEN_INSTALL = chicken-install
 CHICKEN_UNINSTALL = chicken-uninstall
+CHICKEN_COMPILE = \
+	$(CHICKEN_INSTALL) -n 2>&1 | \
+	  sed -e '/^Warning: indirect export of syntax binding in module/d' \
+	      -e '/^[[:space:]]*$$/d'
 
 UNIT_TEST_PRETTY = pretty
 
@@ -49,6 +53,8 @@ gafoundry.egg: gafoundry.egg.calm1
 	$(CALM1) $(CALM1_FLAGS) $(<) -o $(@)
 
 LIBRARY_SRC = \
+		gafoundry-lib/g25spec2gaspec.sld \
+		gafoundry-lib/gaspec2gadesign.sld \
 		gafoundry-lib/version.sld \
 		gafoundry-lib/xml-parse.sld \
 		gafoundry-lib/format.sld \
@@ -73,9 +79,17 @@ g25spec2gaspec: \
 		g25spec2gaspec.scm \
 		gafoundry-lib/g25spec2gaspec.sld \
 		$(LIBRARY_SRC)
-	$(CHICKEN_INSTALL) -n 2>&1 | \
-	  sed -e '/^Warning: indirect export of syntax binding in module/d' \
-	      -e '/^[[:space:]]*$$/d'
+	$(CHICKEN_COMPILE)
+clean:: ; -rm -f g25spec2gaspec
+
+all:: gaspec2gadesign
+gaspec2gadesign: \
+		gafoundry.egg \
+		gaspec2gadesign.scm \
+		gafoundry-lib/gaspec2gadesign.sld \
+		$(LIBRARY_SRC)
+	$(CHICKEN_COMPILE)
+clean:: ; -rm -f gaspec2gadesign
 
 gafoundry-lib/version.sld: GNUmakefile
 all:: gafoundry-lib/version.sld

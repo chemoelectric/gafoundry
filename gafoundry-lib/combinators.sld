@@ -55,7 +55,7 @@
           alternatives cps-alternatives)
 
   (import (scheme base)
-          (only (srfi 1) cons*))
+          (only (srfi 1) car+cdr cons* null-list?))
 
   (begin
             
@@ -65,17 +65,16 @@
       ;;
       ;; Creates ‘point-free’ combinators known to Racket programmers.
       ;;
+      ;; It is hoped this implementation is reëntrant.
+      ;;
       (lambda (proc . proc*)
         (lambda val*
-          (let ((p proc*))
-            (define loop
-              (lambda val*
-                (if (pair? p)
-                  (let ((proc (car p)))
-                    (set! p (cdr p))
-                    (custom loop proc val*))
-                  (apply values val*))))
-            (custom loop proc val*)))))
+          (define (loop proc* val*)
+            (if (null-list? proc*)
+              (apply values val*)
+              (let-values (((proc proc*) (car+cdr proc*)))
+                (custom loop proc proc* val*))))
+          (custom loop proc proc* val*))))
 
     (define thrush
       ;;
@@ -88,10 +87,9 @@
       ;; general-purpose cut).
       ;;
       (thrush-maker
-       (lambda (loop proc val*)
-         (call-with-values
-             (lambda () (apply proc val*))
-           loop))))
+       (lambda (loop proc proc* val*)
+         (let-values ((val* (apply proc val*)))
+           (loop proc* val*)))))
 
     (define λ~>
       ;;
@@ -157,11 +155,10 @@
                                    (null? (cdr val*))
                                    (not (car val*))))))
         (thrush-maker
-         (lambda (loop proc val*)
+         (lambda (loop proc proc* val*)
            (and (not (short-circuit? val*))
-                (call-with-values
-                    (lambda () (apply proc val*))
-                  loop))))))
+                (let-values ((val* (apply proc val*)))
+                  (loop proc* val*)))))))
 
     (define λand~>
       ;;
