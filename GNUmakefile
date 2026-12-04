@@ -67,9 +67,11 @@ LIBRARY_SRC = \
 		gafoundry-lib/notation.sld \
 		gafoundry-lib/blade.sld \
 		gafoundry-lib/blade-product.sld \
+		gafoundry-lib/metric.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
 		gafoundry-lib/matrix-inversion.sld \
 		gafoundry-lib/array.sld \
+		gafoundry-lib/cut.sld \
 		gafoundry-lib/eager-comprehension.sld \
 		gafoundry-lib/define-record-factory.sld
 
@@ -90,6 +92,15 @@ gaspec2gadesign: \
 		$(LIBRARY_SRC)
 	$(CHICKEN_COMPILE)
 clean:: ; -rm -f gaspec2gadesign
+
+all:: gacalc
+gacalc: \
+		gafoundry.egg \
+		gacalc.scm \
+		gafoundry-lib/gacalc.sld \
+		$(LIBRARY_SRC)
+	$(CHICKEN_COMPILE)
+clean:: ; -rm -f gacalc
 
 gafoundry-lib/version.sld: GNUmakefile
 all:: gafoundry-lib/version.sld
@@ -130,9 +141,17 @@ gafoundry-lib/blade.sld: gafoundry-lib/uc-string-macros.calm1
 all:: gafoundry-lib/blade.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/blade.sld
 
+gafoundry-lib/metric.sld: gafoundry-lib/uc-string-macros.calm1
+all:: gafoundry-lib/metric.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/metric.sld
+
 gafoundry-lib/combinators.sld: gafoundry-lib/combinators-macros.calm1
 all:: gafoundry-lib/combinators.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/combinators.sld
+
+gafoundry-lib/cut.sld: gafoundry-lib/cut.scm
+all:: gafoundry-lib/cut.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/cut.sld
 
 gafoundry-lib/eager-comprehension.sld: gafoundry-lib/ec.scm
 all:: gafoundry-lib/eager-comprehension.sld

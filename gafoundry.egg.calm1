@@ -23,6 +23,10 @@
            (source "gaspec2gadesign.scm")
            (component-dependencies
             gafoundry-lib.gaspec2gadesign))
+  (program gacalc
+           (source "gacalc.scm")
+           (component-dependencies
+            gafoundry-lib.gacalc))
   (extension gafoundry-lib.g25spec2gaspec
              (source "gafoundry-lib/g25spec2gaspec.sld")
              (component-dependencies
@@ -39,6 +43,13 @@
              (source "gafoundry-lib/gaspec2gadesign.sld")
              (component-dependencies
               gafoundry-lib.version
+              gafoundry-lib.format
+              gafoundry-lib.define-record-factory))
+  (extension gafoundry-lib.gacalc
+             (source "gafoundry-lib/gacalc.sld")
+             (component-dependencies
+              gafoundry-lib.version
+              gafoundry-lib.metric
               gafoundry-lib.format
               gafoundry-lib.define-record-factory))
   (extension gafoundry-lib.version
@@ -86,6 +97,16 @@
              (component-dependencies
               gafoundry-lib.eager-comprehension
               gafoundry-lib.array))
+  (extension gafoundry-lib.metric
+             (source "gafoundry-lib/metric.sld")
+             (component-dependencies
+              gafoundry-lib.cut
+              gafoundry-lib.combinators
+              gafoundry-lib.eager-comprehension
+              gafoundry-lib.congruence-diagonalization
+              gafoundry-lib.matrix-inversion
+              gafoundry-lib.uc-string
+              gafoundry-lib.array))
   (extension gafoundry-lib.congruence-diagonalization
              (source "gafoundry-lib/congruence-diagonalization.sld")
              (component-dependencies
@@ -101,6 +122,8 @@
              (component-dependencies
               gafoundry-lib.eager-comprehension
               gafoundry-lib.define-record-factory))
+  (extension gafoundry-lib.cut
+             (source "gafoundry-lib/cut.sld"))
   (extension gafoundry-lib.eager-comprehension
              (source "gafoundry-lib/eager-comprehension.sld"))
   (extension gafoundry-lib.define-record-factory

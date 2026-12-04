@@ -55,6 +55,12 @@
               (error "->uc-string-list: \
                       object type not implemented" obj)))))
 
+(define (->normalized-nfc obj)
+  (uc-string-normalize-nfc (->uc-string obj)))
+
+(define (->normalized-nfc-list obj)
+  (map uc-string-normalize-nfc (->uc-string-list obj)))
+
 
 
     ;; PERIOD, DOT OPERATOR, or MIDDLE DOT.

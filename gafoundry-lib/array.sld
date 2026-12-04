@@ -31,6 +31,7 @@
           array-offset
           array-ref
           array-set!
+          array-fill!
           array-copy
           array-transpose
           array-product
@@ -94,6 +95,15 @@
             (j (- j (get-j0 a))))
         ;; Column-major order.
         (vector-set! (get-vec a) (+ i (* j (get-m a))) x)))
+
+    (define (array-fill! a value)
+      (let-values (((i0 j0) (array-offset a))
+                   ((m n) (array-dimension a)))
+        (let ((i1 (+ i0 m -1))
+              (j1 (+ j0 n -1)))
+          (do-ec (:range i i0 (+ i1 1))
+            (do-ec (:range j j0 (+ j1 1))
+              (array-set! a i j value))))))
 
     (define (array-copy a)
       (let-values (((i0 j0) (array-offset a))

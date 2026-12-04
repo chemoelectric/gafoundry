@@ -6,8 +6,12 @@
 ^TestG25$
 ^g25-2\.5\.2$
 ^e9ga_c_9xVxGA_x_x_Ymv_1d_libc_scalar\.xml$
+^gaigen-samples/[^/]+/.*$
+^.*\.gaspec$
 
 ^.+\.(build|install)\.sh$
 ^gafoundry-lib\..*\.(c|o|so|link|import.scm)$
 
 ^g25spec2gaspec$
+^gaspec2gadesign$
+^gacalc$
