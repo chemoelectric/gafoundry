@@ -406,13 +406,13 @@
       ;;
       ;;           (cps-macro k . arg*) --> (k (f . arg*))
       ;;
-      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((¶ f) (syntax-rules () ((µ k . t*) (k (f . t*))))))))))
+      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((µ k . t*) (k (f . t*))))))))
 
     (define-syntax define-cpsσ
       ;;
       ;; A synonym for define-cps-syntax
       ;;
-      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((¶ f) (syntax-rules () ((µ k . t*) (k (f . t*))))))))))
+      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((µ k . t*) (k (f . t*))))))))
 
     (define-syntax define-uncps-syntax
       ;;
@@ -423,13 +423,13 @@
       ;;
       ;;           (uncps-macro . arg*) --> (f identity . arg*))
       ;;
-      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((¶ f) (syntax-rules () ((µ . t*) (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) (f identity . t*))))))))))
+      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((µ . t*) (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) (f identity . t*))))))))
 
     (define-syntax define-uncpsσ
       ;;
       ;; A synonym for define-uncps-syntax
       ;;
-      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((¶ f) (syntax-rules () ((µ . t*) (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) (f identity . t*))))))))))
+      (syntax-rules () ((¶ name f) (define-syntax name (syntax-rules () ((µ . t*) (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) (f identity . t*))))))))
 
     (define-syntax cps-syntax
       ;;

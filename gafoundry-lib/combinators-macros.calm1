@@ -45,33 +45,38 @@
 (@ define "CPS-SYNTAX"
   "\
   (syntax-rules () \
-    ((¶ (@ 1)) \
+    ((¶ f) \
      (syntax-rules () \
        ((µ k . t*) \
-        (k ((@ 1) . t*))))))")(@ dnl)
+        (k (f . t*))))))")(@ dnl)
 (@ dnl)
 (@ define "UNCPS-SYNTAX"
   "\
   (syntax-rules () \
-    ((¶ (@ 1)) \
+    ((¶ f) \
      (syntax-rules () \
        ((µ . t*) \
         (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) \
-          ((@ 1) identity . t*))))))")(@ dnl)
+          (f identity . t*))))))")(@ dnl)
 (@ dnl)
 (@ define "DEFINE-CPS-SYNTAX"
   "\
   (syntax-rules () \
     ((¶ name f) \
      (define-syntax name \
-       (@ CPS-SYNTAX \"f\"))))")(@ dnl)
+       (syntax-rules () \
+         ((µ k . t*) \
+          (k (f . t*)))))))")(@ dnl)
 (@ dnl)
 (@ define "DEFINE-UNCPS-SYNTAX"
   "\
   (syntax-rules () \
     ((¶ name f) \
      (define-syntax name \
-       (@ UNCPS-SYNTAX \"f\"))))")(@ dnl)
+       (syntax-rules () \
+         ((µ . t*) \
+          (let-syntax ((identity (syntax-rules () ((ι τ) τ)))) \
+            (f identity . t*)))))))")(@ dnl)
 (@ dnl)
 (@ define "LAMBDA-CPS-SYNTAX~>"
   "\

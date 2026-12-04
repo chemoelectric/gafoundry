@@ -445,10 +445,10 @@
       ;; is not already expanded and the call to cps-syntax is within the
       ;; macro definition.
       ;;
-      (@ CPS-SYNTAX "f"))
+      (@ CPS-SYNTAX))
 
     (define-syntax cpsσ ;; A synonym for cps-syntax
-      (@ CPS-SYNTAX "f"))
+      (@ CPS-SYNTAX))
 
     (define-syntax uncps-syntax
       ;;
@@ -458,10 +458,10 @@
       ;;     (let-syntax ((uncps-syntax-fact (uncps-syntax cps-macro)))
       ;;       (uncps-macro . args*))
       ;;
-      (@ UNCPS-SYNTAX "f"))
+      (@ UNCPS-SYNTAX))
 
     (define-syntax uncpsσ ;; A synonym for uncps-syntax
-      (@ UNCPS-SYNTAX "f"))
+      (@ UNCPS-SYNTAX))
 
     (define-syntax lambda-cps-syntax~>
       ;;
