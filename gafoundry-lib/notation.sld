@@ -57,6 +57,13 @@
 
 
 
+    ;; PERIOD, DOT OPERATOR, or MIDDLE DOT.
+    (define dot-characters ".\x22C5;\xB7;")
+
+    ;; CIRCUMFLEX ACCENT, LOGICAL AND (wedge operator),
+    ;; or FULLWIDTH CIRCUMFLEX ACCENT.
+    (define wedge-characters "^\x2227;\xFF3E;")
+
     (define (put!-procedure lst)
       (let ((p lst))
         (lambda (entry)
@@ -85,8 +92,7 @@
                   (apply p:alt (map p:lit basis-vector-names))
                   'left)
                  (p:maybe-many (p:span-char-set char-set:whitespace))
-                  ;; PERIOD, DOT OPERATOR, or MIDDLE DOT.
-                 (p:any ".\x22C5;\xB7;")
+                 (p:any dot-characters)
                  (p:maybe-many (p:span-char-set char-set:whitespace))
                  (p:assign-local
                   (apply p:alt (map p:lit basis-vector-names))
@@ -140,9 +146,7 @@
                    'vec-name)
                   (p:maybe-many
                    (p:span-char-set char-set:whitespace))
-                  ;; CIRCUMFLEX ACCENT, LOGICAL AND (wedge operator),
-                  ;; or FULLWIDTH CIRCUMFLEX ACCENT.
-                  (p:any "^\x2227;\xFF3E;")
+                  (p:any wedge-characters)
                   (p:maybe-many
                    (p:span-char-set char-set:whitespace))))
                 str^) =>
@@ -190,7 +194,7 @@
                       (apply p:alt (map p:lit basis-vector-names))
                       (p:maybe-many
                        (p:span-char-set char-set:whitespace))
-                      (p:lit (uc-string #\^))
+                      (p:any wedge-characters)
                       (p:maybe-many
                        (p:span-char-set char-set:whitespace))))
                     (apply p:alt (map p:lit basis-vector-names))))
@@ -230,7 +234,7 @@
                       (apply p:alt (map p:lit basis-vector-names))
                       (p:maybe-many
                        (p:span-char-set char-set:whitespace))
-                      (p:lit (uc-string #\^))
+                      (p:any wedge-characters)
                       (p:maybe-many
                        (p:span-char-set char-set:whitespace))))
                     (apply p:alt (map p:lit basis-vector-names))))
