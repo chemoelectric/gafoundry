@@ -106,7 +106,8 @@
               gafoundry-lib.congruence-diagonalization
               gafoundry-lib.matrix-inversion
               gafoundry-lib.uc-string
-              gafoundry-lib.array))
+              gafoundry-lib.array
+              gafoundry-lib.define-record-factory))
   (extension gafoundry-lib.congruence-diagonalization
              (source "gafoundry-lib/congruence-diagonalization.sld")
              (component-dependencies

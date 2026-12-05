@@ -21,20 +21,35 @@
 
 (define-library (gafoundry-lib metric)
 
-  (export gaspec->metrics)
+  (export gaspec->basis-vectors+metrics
+
+          basis-vectors?
+          basis-vectors->list
+          basis-vector->index
+          index->basis-vector
+
+          metric?
+          metric-name
+          metric-diagonal?
+          metric-euclidean?
+          metric-matrix
+          metric-diagonal-matrix
+          metric-transformation
+          metric-transformation-inverse)
 
   (import (scheme base)
           (only (srfi 1)
                 delete-duplicates! drop-right
                 every filter last first second
-                list-index map! proper-list?)
+                list-index map! not-pair? proper-list?)
           (gafoundry-lib cut)
           (gafoundry-lib combinators)
           (gafoundry-lib eager-comprehension)
           (gafoundry-lib congruence-diagonalization)
           (gafoundry-lib matrix-inversion)
           (gafoundry-lib uc-string)
-          (gafoundry-lib array))
+          (gafoundry-lib array)
+          (gafoundry-lib define-record-factory))
 
   (begin
 
@@ -119,13 +134,113 @@
                   (array-set! M i j value)
                   (array-set! M j i value))))))))
 
-    (define (gaspec->metrics gaspec)
+    (define (diagonal? M)
+      (let-values (((m n) (array-dimension M)))
+        (unless (= m n)
+          (raise 'internal-error))
+        (call/cc
+         (lambda (cc)
+           (do-ec (nested (:range i 1 (+ n 1))
+                          (:range j 1 (+ n 1)))
+             (if (not (= i j)))
+             (unless (zero? (array-ref M i j))
+               (cc #f)))
+           #t))))
+
+    (define (euclidean? M)
+      (let-values (((m n) (array-dimension M)))
+        (unless (= m n)
+          (raise 'internal-error))
+        (call/cc
+         (lambda (cc)
+           (do-ec (nested (:range i 1 (+ n 1))
+                          (:range j 1 (+ n 1)))
+             (unless (= (if (= i j) 1 0)
+                        (array-ref M i j))
+               (cc #f)))
+           #t))))
+
+    (define (make-identity-matrix n)
+      (let ((A (make-array 1 n 1 n)))
+        (do-ec (nested (:range i 1 (+ n 1))
+                       (:range j 1 (+ n 1)))
+          (array-set! A i j (if (= i j) 1 0)))
+        A))
+
+    (define-record-factory <basis-vectors>
+      ;;
+      (predicate> basis-vectors?)
+      ;;
+      (constructor>
+       make-basis-vectors
+       (lambda (construct)
+         (lambda (obj)
+           (let ((lst (->normalized-nfc-list obj)))
+             (construct lst)))))
+      ;;
+      (getter> 1 %basis-vectors-list) )
+
+    (define (basis-vectors->list basis)
+      (list-copy (%basis-vectors-list basis)))
+
+    (define (basis-vector->index basis)
+      (vec-name->index (%basis-vectors-list basis)))
+
+    (define (index->basis-vector basis)
+      (lambda (i)
+        (and (positive? i)
+             (let ((lst (%basis-vectors-list basis)))
+               (and (<= (length lst) i)
+                    (list-ref lst (- i 1)))))))
+
+    (define-record-factory <metric>
+
+      (predicate> metric?)
+
+      (constructor>
+       make-metric
+       (lambda (construct)
+         (lambda (name M)
+           (let-values (((_m n) (array-dimension M))
+                        ((name) (->normalized-nfc name))
+                        ((diag?) (diagonal? M))
+                        ((eucl?) (euclidean? M)))
+             (if diag?
+               (construct name diag? eucl? M M
+                          (make-identity-matrix n)
+                          (make-identity-matrix n))
+               (let*-values (((D P) (congruence-diagonalization M))
+                             ((Pinv) (matrix-inversion P)))
+                 (unless Pinv
+                   (error "metric cannot be diagonalized invertibly"
+                          (uc-string->string name)))
+                 (construct name diag? eucl? M D P Pinv)))))))
+
+      (getter> 1 metric-name)
+      (getter> 2 metric-diagonal?)
+      (getter> 3 metric-euclidean?)
+      (getter> 4 metric-matrix)
+      (getter> 5 metric-diagonal-matrix)
+      (getter> 6 metric-transformation)
+      (getter> 7 metric-transformation-inverse) )
+
+    (define (gaspec->basis-vectors+metrics gaspec)
       (let* ((vec-names (gaspec->basis-vector-names gaspec))
              (n (length vec-names))
              (vn->i (vec-name->index vec-names))
              (entry* ((~>* gaspec)
-                       cadr
-                       (cut filter (cut car-eq? <> 'metric) <>)))
+                      cadr
+                      (cut filter (cut car-eq? <> 'metric) <>)))
+             (entry* (if (not-pair? entry*)
+                       ;; If there are no metrics specified, construct
+                       ;; an euclidean metric.
+                       `((metric
+                          (sp
+                           ,@(list-ec (:range i 0 n)
+                               `(,(list-ref vec-names i)
+                                 ,(list-ref vec-names i)))
+                           "1")))
+                       entry*))
              (name* ((~>* entry*)
                      (cut map cdr <>)
                      (cut map (cut append <> '((name "default"))) <>)
@@ -133,19 +248,12 @@
                      (cut map! cadr <>)
                      (cut map! ->normalized-nfc <>)
                      (cut delete-duplicates! <> uc-string=?)))
-             (metric* (list-ec (:list name name*)
+             (metrics (list-ec (:list name name*)
                         (let ((M (make-array 1 n 1 n))
                               (sp* (collect-sp entry* name)))
                           (array-fill! M 0)
                           ((populate-metric! vn->i) M sp*)
-                          `(,name ,M)))))
-                          
-        ;;(vn->i 'e1)))
-        (map (lambda (p) `(,(uc-string->string (first p))
-                           ,(array->rows (second p))))
-             metric*)))
-        ;;(collect-sp entry* (string->uc-string "default"))))
-        ;;(map uc-string->string name*)))
-        ;;(map uc-string->string vec-names)))
+                          (make-metric name M)))))
+        (values (make-basis-vectors vec-names) metrics)))
 
     ))

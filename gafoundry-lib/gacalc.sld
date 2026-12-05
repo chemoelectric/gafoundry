@@ -33,6 +33,7 @@
           (gafoundry-lib version)
           (gafoundry-lib metric)
           (gafoundry-lib format)
+          (gafoundry-lib uc-string)
           (gafoundry-lib define-record-factory))
 
   (export gacalc)
@@ -139,7 +140,9 @@
                (format port "~a: gaspec not given~&" progname))))
           (let ((gaspec
                  (with-input-from-file gaspec-filename read)))
-            (format #t "~Y" (gaspec->metrics gaspec))))))
+            (let-values (((bv mets)
+                          (gaspec->basis-vectors+metrics gaspec)))
+              (format #t "~Y~Y" (map uc-string->string (basis-vectors->list bv)) mets))))))
 
 ;;;---------------------------------------------------------------------
 
