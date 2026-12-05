@@ -36,16 +36,16 @@
           (error "expected a square array with offsets 1"
                  `(array-dimension (,m ,n))
                  `(array-offset (,i0 ,j0))))
-        (do-ec (:range i 1 (+ m 1))
-          (do-ec (:range j 1 (+ n 1))
-            (let ((element1 (array-ref A i j))
-                  (element2 (array-ref A j i)))
-              (unless (and (exact? element1) (rational? element1))
-                (error "expected exact rational elements"
-                       element1))
-              (unless (and (exact? element2) (rational? element2))
-                (error "expected exact rational elements"
-                       element2)))))))
+        (do-ec (nested (:range i 1 (+ m 1))
+                       (:range j 1 (+ n 1)))
+          (let ((element1 (array-ref A i j))
+                (element2 (array-ref A j i)))
+            (unless (and (exact? element1) (rational? element1))
+              (error "expected exact rational elements"
+                     element1))
+            (unless (and (exact? element2) (rational? element2))
+              (error "expected exact rational elements"
+                     element2))))))
 
     (define (matrix-inversion A)
       ;;
@@ -60,9 +60,9 @@
                     ((inv) (make-array 1 n 1 n)))
 
         (define (set-identity M)
-          (do-ec (:range r 1 (+ n 1))
-            (do-ec (:range c 1 (+ n 1))
-              (array-set! M r c (if (= r c) 1 0)))))
+          (do-ec (nested (:range r 1 (+ n 1))
+                         (:range c 1 (+ n 1)))
+            (array-set! M r c (if (= r c) 1 0))))
 
         (define (swap-rows M r1 r2)
           (unless (= r1 r2)
