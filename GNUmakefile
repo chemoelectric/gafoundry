@@ -67,13 +67,15 @@ LIBRARY_SRC = \
 		gafoundry-lib/notation.sld \
 		gafoundry-lib/blade.sld \
 		gafoundry-lib/blade-product.sld \
-		gafoundry-lib/metric.sld \
+		gafoundry-lib/ga-fundamentals.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
 		gafoundry-lib/matrix-inversion.sld \
 		gafoundry-lib/array.sld \
 		gafoundry-lib/cut.sld \
+		gafoundry-lib/population-vector.sld \
 		gafoundry-lib/eager-comprehension.sld \
-		gafoundry-lib/define-record-factory.sld
+		gafoundry-lib/define-record-factory.sld \
+		gafoundry-lib/parameters.sld
 
 all:: g25spec2gaspec
 g25spec2gaspec: \
@@ -141,9 +143,9 @@ gafoundry-lib/blade.sld: gafoundry-lib/uc-string-macros.calm1
 all:: gafoundry-lib/blade.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/blade.sld
 
-gafoundry-lib/metric.sld: gafoundry-lib/uc-string-macros.calm1
-all:: gafoundry-lib/metric.sld
-maintainer-clean:: ; -rm -f gafoundry-lib/metric.sld
+gafoundry-lib/ga-fundamentals.sld: gafoundry-lib/uc-string-macros.calm1
+all:: gafoundry-lib/ga-fundamentals.sld
+maintainer-clean:: ; -rm -f gafoundry-lib/ga-fundamentals.sld
 
 gafoundry-lib/combinators.sld: gafoundry-lib/combinators-macros.calm1
 all:: gafoundry-lib/combinators.sld

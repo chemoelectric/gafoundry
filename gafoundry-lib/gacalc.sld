@@ -31,7 +31,7 @@
                 append! every proper-list?)
           (srfi 37)
           (gafoundry-lib version)
-          (gafoundry-lib metric)
+          (gafoundry-lib ga-fundamentals)
           (gafoundry-lib format)
           (gafoundry-lib uc-string)
           (gafoundry-lib define-record-factory))

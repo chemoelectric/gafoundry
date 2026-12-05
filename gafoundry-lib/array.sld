@@ -44,7 +44,8 @@
           (scheme case-lambda)
           (only (srfi 1) proper-list?)
           (gafoundry-lib eager-comprehension)
-          (gafoundry-lib define-record-factory))
+          (gafoundry-lib define-record-factory)
+          (gafoundry-lib parameters))
 
   (begin
 
@@ -146,14 +147,16 @@
                   (i1b (+ i0b mb -1))
                   (j1b (+ j0b nb -1))
                   (c (make-array i0a i1a j0b j1b))
-                  (sum #f))
+                  (sum #f)
+                  (plus (current-addition-operation))
+                  (times (current-multiplication-operation)))
              (do-ec (nested (:range i i0a (+ i1a 1))
                             (:range j j0b (+ j1b 1)))
                (begin
                  (set! sum 0)
                  (do-ec (:range k i0b (+ i1b 1))
-                   (set! sum (+ sum (* (array-ref a i k)
-                                       (array-ref b k j)))))
+                   (set! sum (plus sum (times (array-ref a i k)
+                                              (array-ref b k j)))))
                  (array-set! c i j sum)))
              c)))
         ((a) a)

@@ -19,7 +19,7 @@
 ;; CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 ;; SOFTWARE.
 
-(define-library (gafoundry-lib metric)
+(define-library (gafoundry-lib ga-fundamentals)
 
   (export gaspec->basis-vectors+metrics
 

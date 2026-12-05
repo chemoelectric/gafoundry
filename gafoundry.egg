@@ -49,7 +49,7 @@
              (source "gafoundry-lib/gacalc.sld")
              (component-dependencies
               gafoundry-lib.version
-              gafoundry-lib.metric
+              gafoundry-lib.ga-fundamentals
               gafoundry-lib.format
               gafoundry-lib.define-record-factory))
   (extension gafoundry-lib.version
@@ -97,8 +97,8 @@
              (component-dependencies
               gafoundry-lib.eager-comprehension
               gafoundry-lib.array))
-  (extension gafoundry-lib.metric
-             (source "gafoundry-lib/metric.sld")
+  (extension gafoundry-lib.ga-fundamentals
+             (source "gafoundry-lib/ga-fundamentals.sld")
              (component-dependencies
               gafoundry-lib.cut
               gafoundry-lib.combinators
@@ -122,11 +122,18 @@
              (source "gafoundry-lib/array.sld")
              (component-dependencies
               gafoundry-lib.eager-comprehension
-              gafoundry-lib.define-record-factory))
+              gafoundry-lib.define-record-factory
+              gafoundry-lib.parameters))
+  (extension gafoundry-lib.population-vector
+             (source "gafoundry-lib/population-vector.sld")
+             (component-dependencies
+              gafoundry-lib.eager-comprehension))
   (extension gafoundry-lib.cut
              (source "gafoundry-lib/cut.sld"))
   (extension gafoundry-lib.eager-comprehension
              (source "gafoundry-lib/eager-comprehension.sld"))
   (extension gafoundry-lib.define-record-factory
              (source "gafoundry-lib/define-record-factory.sld"))
+  (extension gafoundry-lib.parameters
+             (source "gafoundry-lib/parameters.sld"))
   ))
