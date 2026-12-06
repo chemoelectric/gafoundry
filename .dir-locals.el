@@ -24,6 +24,8 @@
               (eval . (put 'vector-ec 'scheme-indent-function 1))
               (eval . (put 'list-ec 'scheme-indent-function 1))
               (eval . (put 'append-ec 'scheme-indent-function 1))
+              (eval . (put 'string-ec 'scheme-indent-function 1))
+              (eval . (put 'string-append-ec 'scheme-indent-function 1))
               (eval . (put 'max-ec 'scheme-indent-function 1))
               (eval . (put 'min-ec 'scheme-indent-function 1))
               (indent-tabs-mode . nil)
