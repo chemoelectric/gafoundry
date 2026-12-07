@@ -74,11 +74,11 @@
              (original-constructor% fields)
              predicate
              (fields access))
+           (define new-constructor%
+             (lambda fields
+               (original-constructor% (list->vector fields))))
            (begin
-             (record-rule
-              (lambda fields
-                (original-constructor% (list->vector fields)))
-              predicate access rule)
+             (record-rule new-constructor% predicate access rule)
              ...)))))
 
     ))
