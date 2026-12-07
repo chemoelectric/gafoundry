@@ -21,12 +21,16 @@
 
 (define-library (gafoundry-lib parameters)
 
-  (export current-addition-operation
+  (export current-basis-vectors
+          current-addition-operation
           current-multiplication-operation)
 
   (import (scheme base))
 
   (begin
+
+    (define current-basis-vectors
+      (make-parameter #f))
 
     (define current-addition-operation
       (make-parameter +))

@@ -65,7 +65,6 @@ LIBRARY_SRC = \
 		gafoundry-lib/co-expression.sld \
 		gafoundry-lib/combinators.sld \
 		gafoundry-lib/notation.sld \
-		gafoundry-lib/blade.sld \
 		gafoundry-lib/blade-product.sld \
 		gafoundry-lib/ga-fundamentals.sld \
 		gafoundry-lib/congruence-diagonalization.sld \
@@ -138,10 +137,6 @@ maintainer-clean:: ; -rm -f gafoundry-lib/uc-string.sld
 gafoundry-lib/notation.sld: gafoundry-lib/uc-string-macros.calm1
 all:: gafoundry-lib/notation.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/notation.sld
-
-gafoundry-lib/blade.sld: gafoundry-lib/uc-string-macros.calm1
-all:: gafoundry-lib/blade.sld
-maintainer-clean:: ; -rm -f gafoundry-lib/blade.sld
 
 gafoundry-lib/ga-fundamentals.sld: gafoundry-lib/uc-string-macros.calm1
 all:: gafoundry-lib/ga-fundamentals.sld
