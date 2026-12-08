@@ -175,8 +175,6 @@
       (define (set-basis-vector-names! g25spec-elements)
         (let ((basisVectorNames-attributes
                (assq 'basisVectorNames g25spec-elements)))
-          (unless (and basisVectorNames-attributes
-                       (eq? '@ (caadr basisVectorNames-attributes))))
           (set! basis-vector-names
             (map symbol->uc-string
                  (basisVectorNames->gaspec
