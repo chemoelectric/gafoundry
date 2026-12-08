@@ -42,11 +42,25 @@
           blade->sign+bits
           blade->sign
           blade->bits
-          bits->blade)
+          bits->blade
+
+          mv-type?
+          make-mv-type
+          mv-type-compressed?
+          mv-vector-count
+          mv-blade-count
+          mv-grade-offsets
+          mv-grade-sizes
+
+          mv?
+          make-mv
+          mv-type
+          mv-blade-ref
+          mv-blade-set!
+          mv->string)
 
   (import (scheme base)
           (scheme case-lambda)
-          (scheme write);;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
           (only (srfi 1)
                 delete-duplicates
                 delete-duplicates! drop-right
@@ -60,10 +74,12 @@
           (gafoundry-lib congruence-diagonalization)
           (gafoundry-lib matrix-inversion)
           (gafoundry-lib blade-product)
+          (gafoundry-lib population-vector)
           (gafoundry-lib notation)
           (gafoundry-lib uc-string)
           (gafoundry-lib array)
           (gafoundry-lib define-record-factory)
+          (gafoundry-lib format)
           (gafoundry-lib parameters))
 
   (begin
@@ -104,6 +120,20 @@
         (lambda (entry)
           (set-cdr! p (list entry))
           (set! p (cdr p)))))
+
+    (define-syntax fxproduct-ec
+      (syntax-rules ()
+        ((fxproduct-ec etc1 etc ...)
+         (fold-ec 1 etc1 etc ... fx*) )))
+
+    (define (bincoef n k)
+      (let ((k (fxmin k (fx- n k))))
+        (let ((i0 (fx+ (fx- n k) 1))
+              (i1 (fx+ n 1))
+              (j1 (fx+ k 1)))
+          (fxquotient
+           (fxproduct-ec (:range i i0 i1) i)
+           (fxproduct-ec (:range j 1 j1) j)))))
 
     (define (grade-max)
       ;; Leave out the sign bit. This leaves plenty of bits. Fixnums
@@ -347,7 +377,7 @@
           ((vector? blade)
            (blade->sign+bits (vector->list blade)))
           ((fixnum? blade)
-           (blade->sign+bits (bits->blade-list blade)))
+           (blade->sign+bits (bits->blade blade)))
           ((or (symbol? blade)
                (string? blade)
                (uc-string? blade))
@@ -378,14 +408,14 @@
 
     (define bits->blade
       (case-lambda
-        ((bits) (bits->blade-list bits))
+        ((bits) (%bits->blade bits))
         ((bits symb)
          (case symb
-           ((list) (bits->blade-list bits))
-           ((notation) (bits->blade-notation bits))
+           ((list) (%bits->blade bits))
+           ((string) (%bits->blade-notation bits))
            (else (error "bits->blade: unrecognized argument" symb))))))
 
-    (define (bits->blade-list bits)
+    (define (%bits->blade bits)
       ;;
       ;; (bits->blade #b01011)
       ;;
@@ -407,10 +437,118 @@
                 (put! (uc-string->symbol (vector-ref vec-names i))))
               (loop (fxarithmetic-shift-right bits 1) (+ i 1)))))))
 
-    (define (bits->blade-notation bits)
-      (let ((blade (bits->blade-list bits)))
+    (define (%bits->blade-notation bits)
+      (let ((blade (bits->blade bits)))
         (if (eq? blade 'scalar)
           "scalar"
           (string-join (map symbol->string blade) "^"))))
+
+    (define-record-factory <mv-type>
+      ;;
+      ;; Generalized multivector type.
+      ;;
+      (predicate> mv-type?)
+
+      (constructor>
+       make-mv-type
+       (lambda (construct)
+         (lambda (name compressed?)
+           (unless (boolean? compressed?)
+             (error "make-mv-type: expected a boolean" compressed?))
+           (unless (current-basis-vectors)
+             (error "make-mv-type: (current-basis-vectors) is not set"))
+           (let* ((name (->normalized-nfc name))
+                  (vec-count ((~>* (current-basis-vectors))
+                              basis-vectors->list
+                              length))
+                  (grade-offsets (vector-ec (:range i 0 (+ vec-count 1))
+                                   (sum-ec (:range j 0 (+ i 1))
+                                     (bincoef vec-count j))))
+                  (grade-sizes (vector-ec (:range i 0 (+ vec-count 1))
+                                 (bincoef vec-count i)))
+                  (blade-count (expt 2 vec-count)))
+             (construct name vec-count blade-count
+                        grade-offsets grade-sizes compressed?)))))
+
+      (getter> 1 mv-type-name)
+      (getter> 2 mv-vector-count)
+      (getter> 3 mv-blade-count)
+      (getter> 4 mv-grade-offsets)
+      (getter> 5 mv-grade-sizes)
+      (getter> 6 mv-type-compressed?) )
+
+    (define-record-factory <mv>
+      ;;
+      ;; Generalized multivector instance.
+      ;;
+      (predicate> mv?)
+
+      (constructor>
+       make-mv
+       (lambda (construct)
+         (case-lambda
+           ((mv-typ)
+            (let ((compressed? (mv-type-compressed? mv-typ))
+                  (blade-count (mv-blade-count mv-typ)))
+              (if compressed?
+                (construct mv-typ (make-vector 0)
+                           (make-population-vector blade-count))
+                (construct mv-typ (make-vector blade-count 0)))))
+           ((mv-typ . alst)
+            (raise 'NOT-YET-IMPLEMENTED)))))
+
+      (getter> 1 mv-type)
+      (getter> 2 mv-coefs)
+      (getter> 3 mv-popvec) )
+
+    (define (mv-blade-ref mv blade)
+      (let-values (((sign bits) (blade->sign+bits blade)))
+        ((current-multiplication-operation)
+         sign
+         (if (mv-type-compressed? (mv-type mv))
+           'FIXME
+           (vector-ref (mv-coefs mv) bits)))))
+
+    (define (mv-blade-set! mv blade value)
+      (let-values (((sign bits) (blade->sign+bits blade)))
+        (let ((value ((current-multiplication-operation) sign value)))
+          (if (mv-type-compressed? (mv-type mv))
+            'FIXME
+            (vector-set! (mv-coefs mv) bits value)))))
+
+    (define (mv->string mv)
+      (if (mv-type-compressed? (mv-type mv))
+        'FIXME
+        (%mv->string-uncompressed mv)))
+
+    (define (%mv->string-uncompressed mv)
+      (let* ((type (mv-type mv))
+             (blade-count (mv-blade-count type))
+             (coefs (mv-coefs mv)))
+        (if (every?-ec (:range i 1 blade-count)
+              (%mv-zero? (vector-ref coefs i)))
+          (%mv-number->string (vector-ref coefs 0))
+          (let* ((s (string-append-ec (:range i 0 blade-count)
+                      (if (not (%mv-zero? (vector-ref coefs i))))
+                      (let* ((c (vector-ref coefs i))
+                             (sg (if (positive? c) "+" "")))
+                        (string-append sg (%mv-number->string c)
+                                       (%mv-blade-string i))))))
+            (if (char=? #\+ (string-ref s 0))
+              (string-copy s 1)
+              s)))))
+
+    (define (%mv-zero? c)
+      (and (number? c) (zero? c)))
+
+    (define (%mv-number->string c)
+      (if (number? c)
+        (number->string c)
+        (format #f "~a" c)))
+
+    (define (%mv-blade-string i)
+      (if (zero? i)
+        ""
+        (string-append "*" (bits->blade i 'string))))
 
     ))

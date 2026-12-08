@@ -26,6 +26,9 @@ PACKAGE = gafoundry
 VERSION = 1.0.0
 COPYRIGHT = "Copyright © 2026 Barry Schwartz\n"
 
+prefix = /usr/local
+bindir = $(prefix)/bin
+
 CALM1 = calm1
 CALM1_R7RS = $(CALM1) --comment-style=r7rs
 CALM1_FLAGS = \
@@ -35,6 +38,9 @@ CALM1_FLAGS = \
 
 CHICKEN_INSTALL = chicken-install
 CHICKEN_UNINSTALL = chicken-uninstall
+
+GAUCHE = gosh
+GAUCHE_INSTALLDIR = $(shell gauche-config --sitelibdir)
 
 UNIT_TEST_PRETTY = pretty
 
@@ -146,6 +152,25 @@ uninstall-chicken::
 .PHONY: install-check-chicken
 install-check-chicken:: install-chicken
 	$(CHICKEN_INSTALL) -s -test
+
+.PHONY: install-gauche uninstall-gauche
+install-gauche:: $(LIBRARY_SRC)
+	gauchelibdir=$(GAUCHE_INSTALLDIR) && \
+	mkdir -p $${gauchelibdir}/gafoundry-lib && \
+	install -m 644 $(^) $${gauchelibdir}/gafoundry-lib
+uninstall-gauche::
+	-rm -f -R $${gauchelibdir}/gafoundry-lib
+install-gauche:: $(FOUNDRY_TOOLS:%=%.scm)
+	mkdir -p $(bindir) && \
+	for f in $(^); do \
+	  printf '#!/usr/bin/env -S %s -r7\n' $(GAUCHE) > $${f}.tmp && \
+	  cat $${f} >> $${f}.tmp && \
+	  install -m 755 $${f}.tmp $(bindir)/$${f/.scm/} && \
+	  rm $${f}.tmp; \
+	done
+uninstall-gauche::
+	-rm -f $(addprefix $(bindir)/,$(FOUNDRY_TOOLS))
+clean:: $(FOUNDRY_TOOLS:%=%.scm.tmp)
 
 .PHONY: unit-test
 unit-test:: unit-tests/unit-test-uc-string.scm \

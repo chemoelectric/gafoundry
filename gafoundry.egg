@@ -51,7 +51,8 @@
               gafoundry-lib.version
               gafoundry-lib.ga-fundamentals
               gafoundry-lib.format
-              gafoundry-lib.define-record-factory))
+              gafoundry-lib.define-record-factory
+              gafoundry-lib.parameters))
   (extension gafoundry-lib.version
              (source "gafoundry-lib/version.sld")
              (component-dependencies
@@ -84,18 +85,6 @@
               gafoundry-lib.uc-string
               gafoundry-lib.snobol-match
               gafoundry-lib.snobol-char-set))
-  #;(extension gafoundry-lib.blade
-             (source "gafoundry-lib/blade.sld")
-             (component-dependencies
-              gafoundry-lib.ga-fundamentals
-              gafoundry-lib.parameters
-              gafoundry-lib.match
-              gafoundry-lib.cut
-              gafoundry-lib.combinators
-              gafoundry-lib.eager-comprehension
-              gafoundry-lib.blade-product
-              gafoundry-lib.notation
-              gafoundry-lib.uc-string))
   (extension gafoundry-lib.blade-product
              (source "gafoundry-lib/blade-product.sld")
              (component-dependencies
@@ -110,10 +99,12 @@
               gafoundry-lib.congruence-diagonalization
               gafoundry-lib.matrix-inversion
               gafoundry-lib.blade-product
+              gafoundry-lib.population-vector
               gafoundry-lib.notation
               gafoundry-lib.uc-string
               gafoundry-lib.array
               gafoundry-lib.define-record-factory
+              gafoundry-lib.format
               gafoundry-lib.parameters))
   (extension gafoundry-lib.congruence-diagonalization
              (source "gafoundry-lib/congruence-diagonalization.sld")

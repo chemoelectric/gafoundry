@@ -34,7 +34,8 @@
           (gafoundry-lib ga-fundamentals)
           (gafoundry-lib format)
           (gafoundry-lib uc-string)
-          (gafoundry-lib define-record-factory))
+          (gafoundry-lib define-record-factory)
+          (gafoundry-lib parameters))
 
   (export gacalc)
 
@@ -130,7 +131,7 @@
         (exit 1)))
 
     (define (gacalc . arguments)
-      (guard (exc (else (exception-handler exc)))
+;;;      (guard (exc (else (exception-handler exc)))
         (let* ((seed (parse-arguments arguments))
                (positionals (get-positionals seed))
                (gaspec-filename (get-gaspec seed)))
@@ -138,11 +139,20 @@
             (suggest-help
              (lambda (progname port)
                (format port "~a: gaspec not given~&" progname))))
-          (let ((gaspec
-                 (with-input-from-file gaspec-filename read)))
-            (let-values (((bv mets)
-                          (gaspec->basis-vectors+metrics gaspec)))
-              (format #t "~Y~Y" (map uc-string->string (basis-vectors->list bv)) mets))))))
+          (let*-values
+              (((gaspec)
+                (with-input-from-file gaspec-filename read))
+               ((basis metrics)
+                (gaspec->basis-vectors+metrics gaspec)))
+            (parameterize ((current-basis-vectors basis))
+              (let* ((mv_t (make-mv-type "mv_t" #f))
+                     (v (make-mv mv_t)))
+                (mv-blade-set! v "scalar" -3)
+                (mv-blade-set! v "e1^e3" 7)
+                (format #t "~Y" (mv->string v)))))))
+    ;;;;)
+
+;;;;;;(format #t "~Y~Y" (map uc-string->string (basis-vectors->list basis)) metrics))))))
 
 ;;;---------------------------------------------------------------------
 
