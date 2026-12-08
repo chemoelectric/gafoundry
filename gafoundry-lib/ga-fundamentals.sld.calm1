@@ -502,27 +502,26 @@
         (if (every?-ec (:range i 1 blade-count)
               (%mv-zero? (vector-ref coefs i)))
           (%mv-number->string (vector-ref coefs 0))
-          (let* ((s (string-append-ec (:range i 0 blade-count)
-                      (if (not (%mv-zero? (vector-ref coefs i))))
-                      (let* ((c (vector-ref coefs i))
-                             (sg (if (positive? c) "+" "")))
-                        (string-append sg (%mv-number->string c)
-                                       (%mv-blade-string i))))))
-            (if (char=? #\+ (string-ref s 0))
-              (string-copy s 1)
-              s)))))
+          (let* ((lst (list-ec (:range i 0 blade-count)
+                        (if (not (%mv-zero? (vector-ref coefs i))))
+                        (%mv-blade-string (vector-ref coefs i) i))))
+            (string-join lst "+")))))
 
     (define (%mv-zero? c)
       (and (number? c) (zero? c)))
+
+    (define (%mv-blade-string c i)
+      (string-append
+       "("
+       (%mv-number->string c)
+       (if (zero? i)
+         ""
+         (string-append " " (bits->blade i 'string)))
+       ")"))
 
     (define (%mv-number->string c)
       (if (number? c)
         (number->string c)
         (format #f "~a" c)))
-
-    (define (%mv-blade-string i)
-      (if (zero? i)
-        ""
-        (string-append "*" (bits->blade i 'string))))
 
     ))
