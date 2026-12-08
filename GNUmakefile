@@ -35,10 +35,6 @@ CALM1_FLAGS = \
 
 CHICKEN_INSTALL = chicken-install
 CHICKEN_UNINSTALL = chicken-uninstall
-CHICKEN_COMPILE = \
-	$(CHICKEN_INSTALL) -n 2>&1 | \
-	  sed -e '/^Warning: indirect export of syntax binding in module/d' \
-	      -e '/^[[:space:]]*$$/d'
 
 UNIT_TEST_PRETTY = pretty
 
@@ -76,32 +72,24 @@ LIBRARY_SRC = \
 		gafoundry-lib/define-record-factory.sld \
 		gafoundry-lib/parameters.sld
 
-all:: g25spec2gaspec
-g25spec2gaspec: \
-		gafoundry.egg \
-		g25spec2gaspec.scm \
-		gafoundry-lib/g25spec2gaspec.sld \
-		$(LIBRARY_SRC)
-	$(CHICKEN_COMPILE)
-clean:: ; -rm -f g25spec2gaspec
+FOUNDRY_TOOLS = \
+		g25spec2gaspec \
+		gaspec2gadesign \
+		gacalc
 
-all:: gaspec2gadesign
-gaspec2gadesign: \
-		gafoundry.egg \
-		gaspec2gadesign.scm \
-		gafoundry-lib/gaspec2gadesign.sld \
+define make-foundry-tool
+all:: $(1)
+$(1): 	gafoundry.egg \
+		$(1).scm \
+		gafoundry-lib/$(1).sld \
 		$(LIBRARY_SRC)
-	$(CHICKEN_COMPILE)
-clean:: ; -rm -f gaspec2gadesign
-
-all:: gacalc
-gacalc: \
-		gafoundry.egg \
-		gacalc.scm \
-		gafoundry-lib/gacalc.sld \
-		$(LIBRARY_SRC)
-	$(CHICKEN_COMPILE)
-clean:: ; -rm -f gacalc
+	$(CHICKEN_INSTALL) -n 2>&1 | \
+	  sed -e '/^Warning: indirect export of syntax binding in module/d' \
+	      -e '/^[[:space:]]*$$$$/d'
+clean:: ; -rm -f $(1)
+endef
+$(foreach tool,$(FOUNDRY_TOOLS), \
+	$(eval $(call make-foundry-tool,$(tool))))
 
 gafoundry-lib/version.sld: GNUmakefile
 all:: gafoundry-lib/version.sld
@@ -117,13 +105,6 @@ gafoundry-lib/xml-parse.sld: gafoundry-lib/strsrch.scm
 gafoundry-lib/xml-parse.sld: gafoundry-lib/xml-parse.scm
 all:: gafoundry-lib/xml-parse.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/xml-parse.sld
-
-#gafoundry-lib/prec.sld: gafoundry-lib/replacements-for-slib.scm
-#gafoundry-lib/prec.sld: gafoundry-lib/alist.scm
-#gafoundry-lib/prec.sld: gafoundry-lib/strsrch.scm
-#gafoundry-lib/prec.sld: gafoundry-lib/prec.scm
-#all:: gafoundry-lib/prec.sld
-#maintainer-clean:: ; -rm -f gafoundry-lib/prec.sld
 
 gafoundry-lib/match.sld: gafoundry-lib/match.scm
 all:: gafoundry-lib/match.sld
@@ -154,16 +135,16 @@ gafoundry-lib/eager-comprehension.sld: gafoundry-lib/ec.scm
 all:: gafoundry-lib/eager-comprehension.sld
 maintainer-clean:: ; -rm -f gafoundry-lib/eager-comprehension.sld
 
-.PHONY: install
-install:: g25spec2gaspec
+.PHONY: install-chicken
+install-chicken:: g25spec2gaspec gaspec2gadesign gacalc
 	$(CHICKEN_INSTALL) -s
 
-.PHONY: uninstall
-uninstall::
+.PHONY: uninstall-chicken
+uninstall-chicken::
 	$(CHICKEN_UNINSTALL) -s -force gafoundry
 
-.PHONY: test install-check
-test install-check::
+.PHONY: install-check-chicken
+install-check-chicken:: install-chicken
 	$(CHICKEN_INSTALL) -s -test
 
 .PHONY: unit-test
