@@ -131,7 +131,7 @@
         (exit 1)))
 
     (define (gacalc . arguments)
-;;;      (guard (exc (else (exception-handler exc)))
+      (guard (exc (else (exception-handler exc)))
         (let* ((seed (parse-arguments arguments))
                (positionals (get-positionals seed))
                (gaspec-filename (get-gaspec seed)))
@@ -147,14 +147,17 @@
             (parameterize ((current-basis-vectors basis))
               (let* ((mv_t (make-mv-type "mv_t" #t))
                      (v (make-mv mv_t)))
+                (mv-blade-set! v "e1^e3^ni^no^e2" 1)
                 (mv-blade-set! v "scalar" -3)
                 (mv-blade-set! v "e1^e3^ni" -1)
                 (mv-blade-set! v "e1^e3" 7)
                 ;;(mv-blade-set! v "e1^e3^ni" 0)
                 ;;(mv-blade-set! v "scalar" 0)
                 ;;(mv-blade-set! v "e1^e3" 0)
-                (format #t "~Y" (mv->string v)))))))
-    ;;;;)
+                (mv-blade-set! v "e1^no" 0)
+                (format #t "~Y" (mv->string v))
+                (format #t "~Y" (map (lambda (x) `(,(number->string (car x) 2) ,(cadr x))) (mv->alist v)))
+                ))))))
 
 ;;;;;;(format #t "~Y~Y" (map uc-string->string (basis-vectors->list basis)) metrics))))))
 

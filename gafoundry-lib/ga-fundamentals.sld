@@ -57,6 +57,7 @@
           mv-type
           mv-blade-ref
           mv-blade-set!
+          mv->alist
           mv->string)
 
   (import (scheme base)
@@ -549,6 +550,13 @@
               (vector-copy! v (fx+ i 1) coefs i)
               (set-mv-coefs! mv v)
               (population-vector-set! popvec bits #t) )))))
+
+    (define (mv->alist mv)
+      (let* ((type (mv-type mv))
+             (blade-count (mv-blade-count type)))
+        (list-ec (:range i 0 blade-count)
+          (if (not (%mv-zero? (mv-blade-ref mv i))))
+          `(,i ,(mv-blade-ref mv i)))))
 
     (define (mv->string mv)
       (let* ((type (mv-type mv))
