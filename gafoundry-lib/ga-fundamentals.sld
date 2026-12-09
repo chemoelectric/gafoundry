@@ -58,6 +58,7 @@
           mv-blade-ref
           mv-blade-set!
           mv->alist
+          alist->mv
           mv->string)
 
   (import (scheme base)
@@ -65,8 +66,9 @@
           (only (srfi 1)
                 delete-duplicates
                 delete-duplicates! drop-right
-                every filter last first second
+                every filter remove! last first second
                 list-index map! not-pair? proper-list?)
+          (srfi 132)
           (srfi 143)
           (srfi 152)
           (gafoundry-lib cut)
@@ -487,16 +489,55 @@
       (constructor>
        make-mv
        (lambda (construct)
-         (case-lambda
-           ((mv-typ)
-            (let ((compressed? (mv-type-compressed? mv-typ))
-                  (blade-count (mv-blade-count mv-typ)))
-              (if compressed?
-                (construct mv-typ (make-vector 0)
-                           (make-population-vector blade-count))
-                (construct mv-typ (make-vector blade-count 0)))))
-           ((mv-typ . alst)
-            (raise 'NOT-YET-IMPLEMENTED)))))
+         (lambda (mv-typ)
+           (let ((compressed? (mv-type-compressed? mv-typ))
+                 (blade-count (mv-blade-count mv-typ)))
+             (if compressed?
+               (construct mv-typ (make-vector 0)
+                          (make-population-vector blade-count))
+               (construct mv-typ (make-vector blade-count 0)))))))
+
+      (constructor>
+       alist->mv
+       (lambda (construct)
+         (lambda (mv-typ alst)
+           (let ((alst ((~>* alst)
+                        (cut map
+                          (lambda (entry)
+                            (let*-values
+                                (((sign bits)
+                                  (blade->sign+bits (first entry)))
+                                 ((times)
+                                  (current-multiplication-operation)))
+                              `(,bits ,(times sign (second entry)))))
+                          <>)
+                        (cut delete-duplicates! <>
+                             (lambda (a b) (fx=? (first a) (first b))))
+                        (cut remove!
+                          (lambda (entry) (%mv-zero? (second entry)))
+                          <>)))
+                 (compressed? (mv-type-compressed? mv-typ))
+                 (blade-count (mv-blade-count mv-typ)))
+             (if compressed?
+               (let* ((alst (list-sort (lambda (a b)
+                                         (fx<? (first a) (first b)))
+                                       alst))
+                      (n (length alst))
+                      (popvec (make-population-vector blade-count))
+                      (coefs (vector-of-length-ec n
+                               (nested (:list entry alst)
+                                       (:let bits (first entry))
+                                       (:let c (second entry)))
+                               (begin (population-vector-set!
+                                       popvec bits #t))
+                               c)))                               
+                 (construct mv-typ coefs popvec))
+               (let ((coefs (make-vector blade-count 0)))
+                 (do-ec (nested (:list entry alst)
+                                (:let bits (first entry))
+                                (:let c (second entry)))
+                   (vector-set! coefs bits c))
+                 (construct mv-typ coefs)))))))
 
       (getter> 1 mv-type)
       (getter> 2 mv-coefs)

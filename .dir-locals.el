@@ -22,6 +22,7 @@
               (eval . (put 'call-with-shell-io 'scheme-indent-function 1))
               (eval . (put 'do-ec 'scheme-indent-function 1))
               (eval . (put 'vector-ec 'scheme-indent-function 1))
+              (eval . (put 'vector-of-length-ec 'scheme-indent-function 1))
               (eval . (put 'list-ec 'scheme-indent-function 1))
               (eval . (put 'append-ec 'scheme-indent-function 1))
               (eval . (put 'string-ec 'scheme-indent-function 1))
